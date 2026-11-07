@@ -1,4 +1,4 @@
-local push = require('push')
+local push = require('libs.push')
 local config = require('config')
 local assets = require('assets')
 local input = require('input')

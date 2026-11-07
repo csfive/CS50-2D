@@ -1,4 +1,4 @@
-local Class = require('class')
+local Class = require('libs.class')
 local config = require('config')
 local Pipe = require('Pipe')
 

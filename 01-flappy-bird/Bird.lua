@@ -1,4 +1,4 @@
-local Class = require('class')
+local Class = require('libs.class')
 local config = require('config')
 local assets = require('assets')
 local input = require('input')

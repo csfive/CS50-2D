@@ -1,4 +1,4 @@
-local Class = require('class')
+local Class = require('libs.class')
 
 local StateMachine = Class({})
 
