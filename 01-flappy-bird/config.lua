@@ -13,10 +13,10 @@ return {
     PIPE_SPEED = 60,
     PIPE_WIDTH = 70,
     PIPE_HEIGHT = 288,
-    PIPE_GAP_MIN = 80,
+    PIPE_GAP_MIN = 90,
     PIPE_GAP_MAX = 110,
-    PIPE_SPAWN_MIN = 1.6,
-    PIPE_SPAWN_MAX = 2.6,
+    PIPE_SPAWN_MIN = 2.0,
+    PIPE_SPAWN_MAX = 2.8,
     PIPE_Y_JITTER = 20,
 
     GRAVITY = 980,
