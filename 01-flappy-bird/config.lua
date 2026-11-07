@@ -19,8 +19,8 @@ return {
     PIPE_SPAWN_MAX = 2.8,
     PIPE_Y_JITTER = 20,
 
-    GRAVITY = 980,
-    FLAP_VELOCITY = -300,
+    GRAVITY = 700,
+    FLAP_VELOCITY = -260,
 
     MEDAL_THRESHOLDS = {
         bronze = 3,
