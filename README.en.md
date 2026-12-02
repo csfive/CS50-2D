@@ -1,8 +1,8 @@
-# Harvard CS50G
+# Harvard CS50 2D
 
 [中文](./README.md) · English
 
-Personal solutions for Harvard [CS50G](https://cs50.harvard.edu/games/), rebuilding classic 2D games with Lua and LÖVE. Notes live at [CS Five](https://csfive.netlify.app/cs50g/).
+Personal solutions for Harvard [CS50 2D](https://cs50.harvard.edu/games/), rebuilding classic 2D games with Lua and LÖVE. Notes live at [CS Five](https://csfive.netlify.app/cs50-2d/).
 
 ## Progress
 
