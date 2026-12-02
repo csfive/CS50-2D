@@ -1,6 +1,6 @@
-<p align="right">中文 · <a href="./README.en.md">English</a></p>
-
 # Harvard CS50 2D
+
+中文 · [English](./README.en.md)
 
 哈佛 [CS50 2D](https://cs50.harvard.edu/games/) 个人作业代码，用 Lua 与 LÖVE 复刻经典 2D 游戏，配套笔记见 [CS Five](https://csfive.netlify.app/cs50-2d/)。
 

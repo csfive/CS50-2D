@@ -1,6 +1,6 @@
-<p align="right"><a href="./README.md">中文</a> · English</p>
-
 # Harvard CS50 2D
+
+[中文](./README.md) · English
 
 Personal solutions for Harvard [CS50 2D](https://cs50.harvard.edu/games/), rebuilding classic 2D games with Lua and LÖVE. Notes live at [CS Five](https://csfive.netlify.app/cs50-2d/).
 
