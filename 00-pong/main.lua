@@ -65,9 +65,9 @@ function love.load()
     math.randomseed(os.time())
 
     fonts = {
-        small = love.graphics.newFont('font.ttf', 8),
-        large = love.graphics.newFont('font.ttf', 16),
-        score = love.graphics.newFont('font.ttf', 32),
+        small = love.graphics.newFont('fonts/font.ttf', 8),
+        large = love.graphics.newFont('fonts/font.ttf', 16),
+        score = love.graphics.newFont('fonts/font.ttf', 32),
     }
     love.graphics.setFont(fonts.small)
 
