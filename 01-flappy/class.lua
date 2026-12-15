@@ -81,17 +81,6 @@ local function new(class)
 	end})
 end
 
--- interface for cross class-system compatibility (see https://github.com/bartbes/Class-Commons).
-if class_commons ~= false and not common then
-	common = {}
-	function common.class(name, prototype, parent)
-		return new{__includes = {prototype, parent}}
-	end
-	function common.instance(class, ...)
-		return class(...)
-	end
-end
-
 
 -- the module
 return setmetatable({new = new, include = include, clone = clone},

@@ -1,39 +1,29 @@
---[[
-    Bird Class
-    Author: Colton Ogden
-    cogden@cs50.harvard.edu
+local Class = require('class')
 
-    The Bird is what we control in the game via clicking or the space bar; whenever we press either,
-    the bird will flap and go up a little bit, where it will then be affected by gravity. If the bird hits
-    the ground or a pipe, the game is over.
-]]
-
-Bird = Class{}
+local Bird = Class({})
 
 local GRAVITY = 980
+local JUMP_VELOCITY = -300
+local HITBOX_OFFSET = 2
 
-function Bird:init()
-    self.image = gTextures['bird']
-    self.x = VIRTUAL_WIDTH / 2 - 8
-    self.y = VIRTUAL_HEIGHT / 2 - 8
-
+function Bird:init(game)
+    self.game = game
+    self.image = game.textures.bird
     self.width = self.image:getWidth()
     self.height = self.image:getHeight()
-
+    self.x = game.virtualWidth / 2 - self.width / 2
+    self.y = game.virtualHeight / 2 - self.height / 2
     self.dy = 0
 end
 
---[[
-    AABB collision that expects a pipe, which will have an X and Y and reference
-    global pipe width and height values.
-]]
 function Bird:collides(pipe)
-    -- the 2's are left and top offsets
-    -- the 4's are right and bottom offsets
-    -- both offsets are used to shrink the bounding box to give the player
-    -- a little bit of leeway with the collision
-    if (self.x + 2) + (self.width - 4) >= pipe.x and self.x + 2 <= pipe.x + PIPE_WIDTH then
-        if (self.y + 2) + (self.height - 4) >= pipe.y and self.y + 2 <= pipe.y + PIPE_HEIGHT then
+    local left = self.x + HITBOX_OFFSET
+    local top = self.y + HITBOX_OFFSET
+    local width = self.width - HITBOX_OFFSET * 2
+    local height = self.height - HITBOX_OFFSET * 2
+
+    if left + width >= pipe.x and left <= pipe.x + pipe.width then
+        if top + height >= pipe.y and top <= pipe.y + pipe.height then
             return true
         end
     end
@@ -44,9 +34,9 @@ end
 function Bird:update(dt)
     self.dy = self.dy + GRAVITY * dt
 
-    if love.keyboard.wasPressed('space') or love.mouse.wasPressed(1) then
-        self.dy = -300
-        gSounds['jump']:play()
+    if self.game:wasKeyPressed('space') or self.game:wasMousePressed(1) then
+        self.dy = JUMP_VELOCITY
+        self.game.sounds.jump:play()
     end
 
     self.y = self.y + self.dy * dt
@@ -55,3 +45,5 @@ end
 function Bird:render()
     love.graphics.draw(self.image, self.x, self.y)
 end
+
+return Bird

@@ -1,28 +1,16 @@
---[[
-    Countdown State
-    Author: Colton Ogden
-    cogden@cs50.harvard.edu
+local Class = require('class')
+local BaseState = require('states.BaseState')
 
-    Counts down visually on the screen (3,2,1) so that the player knows the
-    game is about to begin. Transitions to the PlayState as soon as the
-    countdown is complete.
-]]
+local CountdownState = Class({ __includes = BaseState })
 
-CountdownState = Class{__includes = BaseState}
+local COUNTDOWN_TIME = 0.75
 
--- takes 1 second to count down each time
-COUNTDOWN_TIME = 0.75
-
-function CountdownState:init()
+function CountdownState:init(game)
+    self.game = game
     self.count = 3
     self.timer = 0
 end
 
---[[
-    Keeps track of how much time has passed and decreases count if the
-    timer has exceeded our countdown time. If we have gone down to 0,
-    we should transition to our PlayState.
-]]
 function CountdownState:update(dt)
     self.timer = self.timer + dt
 
@@ -31,12 +19,14 @@ function CountdownState:update(dt)
         self.count = self.count - 1
 
         if self.count == 0 then
-            gStateMachine:change('play')
+            self.game.stateMachine:change('play')
         end
     end
 end
 
 function CountdownState:render()
-    love.graphics.setFont(hugeFont)
-    love.graphics.printf(tostring(self.count), 0, 120, VIRTUAL_WIDTH, 'center')
+    love.graphics.setFont(self.game.fonts.huge)
+    love.graphics.printf(tostring(self.count), 0, 120, self.game.virtualWidth, 'center')
 end
+
+return CountdownState

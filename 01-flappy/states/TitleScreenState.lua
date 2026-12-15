@@ -1,29 +1,24 @@
---[[
-    TitleScreenState Class
-    
-    Author: Colton Ogden
-    cogden@cs50.harvard.edu
+local Class = require('class')
+local BaseState = require('states.BaseState')
 
-    The TitleScreenState is the starting screen of the game, shown on startup. It should
-    display "Press Enter" and also our highest score.
-]]
+local TitleScreenState = Class({ __includes = BaseState })
 
-TitleScreenState = Class{__includes = BaseState}
-
-function TitleScreenState:init()
-    -- nothing
+function TitleScreenState:init(game)
+    self.game = game
 end
 
 function TitleScreenState:update(dt)
-    if love.keyboard.wasPressed('enter') or love.keyboard.wasPressed('return') then
-        gStateMachine:change('countdown')
+    if self.game:wasKeyPressed('enter') or self.game:wasKeyPressed('return') then
+        self.game.stateMachine:change('countdown')
     end
 end
 
 function TitleScreenState:render()
-    love.graphics.setFont(flappyFont)
-    love.graphics.printf('Fifty Bird', 0, 64, VIRTUAL_WIDTH, 'center')
+    love.graphics.setFont(self.game.fonts.flappy)
+    love.graphics.printf('Fifty Bird', 0, 64, self.game.virtualWidth, 'center')
 
-    love.graphics.setFont(mediumFont)
-    love.graphics.printf('Press Enter', 0, 100, VIRTUAL_WIDTH, 'center')
+    love.graphics.setFont(self.game.fonts.medium)
+    love.graphics.printf('Press Enter', 0, 100, self.game.virtualWidth, 'center')
 end
+
+return TitleScreenState
