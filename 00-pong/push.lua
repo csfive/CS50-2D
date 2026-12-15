@@ -47,7 +47,9 @@ local function initValues()
             local scaleVal
 
             scaleVal = math.min(scale.x, scale.y)
-            if scaleVal >= 1 and settings.upscale == 'pixel-perfect' then scaleVal = math.floor(scaleVal) end
+            if scaleVal >= 1 and settings.upscale == 'pixel-perfect' then
+                scaleVal = math.floor(scaleVal)
+            end
 
             offset.x = math.floor((scale.x - scaleVal) * (pushWidth / 2))
             offset.y = math.floor((scale.y - scaleVal) * (pushHeight / 2))
@@ -56,7 +58,7 @@ local function initValues()
         elseif settings.upscale == 'stretched' then -- If stretched, no need to apply offset
             offset.x, offset.y = 0, 0
         else
-            error 'Invalid upscale setting'
+            error('Invalid upscale setting')
         end
     else
         scale.x, scale.y = 1, 1
@@ -91,7 +93,9 @@ end
 
 local function getCanvasTable(name)
     for i = 1, #canvases do
-        if canvases[i].name == name then return canvases[i] end
+        if canvases[i].name == name then
+            return canvases[i]
+        end
     end
 end
 
@@ -115,7 +119,7 @@ local function applyShaders(canvas, shaders)
         love.graphics.draw(canvas)
     else
         local canvas = love.graphics.getCanvas()
-        local tmp = getCanvasTable '_tmp'
+        local tmp = getCanvasTable('_tmp')
         local outputCanvas
         local inputCanvas
 
@@ -127,7 +131,7 @@ local function applyShaders(canvas, shaders)
                 canvas = love.graphics.newCanvas(pushWidth, pushHeight),
             })
 
-            tmp = getCanvasTable '_tmp'
+            tmp = getCanvasTable('_tmp')
         end
 
         love.graphics.push()
@@ -152,7 +156,7 @@ end
 
 local function finish(shader)
     if settings.canvas then
-        local render = getCanvasTable '_render'
+        local render = getCanvasTable('_render')
 
         love.graphics.pop()
 
@@ -204,14 +208,18 @@ return {
 
         initValues()
 
-        if settings.canvas then setupCanvas({ 'default' }) end
+        if settings.canvas then
+            setupCanvas({ 'default' })
+        end
     end,
 
     setupCanvas = setupCanvas,
     setCanvas = function(name)
         local canvasTable
 
-        if not settings.canvas then return true end
+        if not settings.canvas then
+            return true
+        end
 
         canvasTable = getCanvasTable(name)
         return love.graphics.setCanvas({ canvasTable.canvas, stencil = canvasTable.stencil })
@@ -256,7 +264,13 @@ return {
         initValues()
     end,
 
-    getWidth = function() return pushWidth end,
-    getHeight = function() return pushHeight end,
-    getDimensions = function() return pushWidth, pushHeight end,
+    getWidth = function()
+        return pushWidth
+    end,
+    getHeight = function()
+        return pushHeight
+    end,
+    getDimensions = function()
+        return pushWidth, pushHeight
+    end,
 }
