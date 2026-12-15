@@ -1,12 +1,3 @@
-NONE = 1
-SINGLE_PYRAMID = 2
-MULTI_PYRAMID = 3
-
-SOLID = 1
-ALTERNATE = 2
-SKIP = 3
-NONE = 4
-
 LevelMaker = Class({})
 
 function LevelMaker.createMap(level)
@@ -36,7 +27,7 @@ function LevelMaker.createMap(level)
                 skipFlag = not skipFlag
             end
 
-            b = Brick((x - 1) * 32 + 8 + (13 - numCols) * 16, y * 16)
+            local b = Brick((x - 1) * 32 + 8 + (13 - numCols) * 16, y * 16)
             if alternatePattern and alternateFlag then
                 b.color = alternateColor1
                 b.tier = alternateTier1
@@ -56,7 +47,7 @@ function LevelMaker.createMap(level)
         end
     end
     if #bricks == 0 then
-        return self.createMap(level)
+        return LevelMaker.createMap(level)
     else
         return bricks
     end

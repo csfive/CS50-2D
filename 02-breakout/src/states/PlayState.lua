@@ -70,6 +70,7 @@ function PlayState:update(dt)
                     ball = self.ball,
                     recoverPoints = self.recoverPoints,
                 })
+                return
             end
 
             local BALL_RADIUS = 4
@@ -114,6 +115,7 @@ function PlayState:update(dt)
                 recoverPoints = self.recoverPoints,
             })
         end
+        return
     end
     for k, brick in pairs(self.bricks) do
         brick:update(dt)
