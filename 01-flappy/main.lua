@@ -49,6 +49,9 @@ function love.load()
         ground = love.graphics.newImage('images/ground.png'),
         bird = love.graphics.newImage('images/bird.png'),
         pipe = love.graphics.newImage('images/pipe.png'),
+        medalBronze = love.graphics.newImage('images/medal_bronze.png'),
+        medalSilver = love.graphics.newImage('images/medal_silver.png'),
+        medalGold = love.graphics.newImage('images/medal_gold.png'),
     }
 
     game.sounds = {
