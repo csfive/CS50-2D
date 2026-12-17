@@ -3,6 +3,7 @@ local BaseState = require('states.BaseState')
 
 local ScoreState = Class({ __includes = BaseState })
 
+-- Award bronze, silver, or gold medal based on final score.
 local MEDAL_TIERS = {
     { minScore = 10, textureKey = 'medalGold', label = 'Gold Medal' },
     { minScore = 5, textureKey = 'medalSilver', label = 'Silver Medal' },
@@ -43,6 +44,7 @@ function ScoreState:render()
     love.graphics.setFont(self.game.fonts.medium)
     love.graphics.printf('Score: ' .. tostring(self.score), 0, 84, self.game.virtualWidth, 'center')
 
+    -- Draw awarded medal image and label above the replay prompt.
     if self.medal then
         local width = self.medal.image:getWidth() * MEDAL_SCALE
         love.graphics.draw(self.medal.image, self.game.virtualWidth / 2 - width / 2, 106, 0, MEDAL_SCALE, MEDAL_SCALE)

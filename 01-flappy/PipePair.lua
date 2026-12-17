@@ -11,6 +11,7 @@ function PipePair:init(game, y, gapHeight)
     self.x = game.virtualWidth + SPAWN_OFFSET_X
     self.y = y
 
+    -- Support randomized vertical gap height per pipe pair.
     local gap = gapHeight or DEFAULT_GAP_HEIGHT
     self.pipes = {
         upper = Pipe(game, 'top', self.x, self.y),

@@ -12,6 +12,7 @@ local PIPE_MIN_TOP_MARGIN, PIPE_MIN_BOTTOM_MARGIN = 10, 10
 local PIPE_Y_VARIANCE = 20
 local INITIAL_Y_RANGE, INITIAL_Y_OFFSET = 80, 20
 
+-- Randomize horizontal spawn interval between pipe pairs.
 local function nextSpawnInterval()
     return math.random() * (SPAWN_INTERVAL_MAX - SPAWN_INTERVAL_MIN) + SPAWN_INTERVAL_MIN
 end
@@ -36,6 +37,7 @@ function PlayState:gameOver()
     })
 end
 
+-- Toggle pause state: freeze gameplay, scrolling, and background music.
 function PlayState:togglePause()
     self.paused = not self.paused
     self.game.scrolling = not self.paused
@@ -60,6 +62,7 @@ function PlayState:update(dt)
     self.timer = self.timer + dt
 
     if self.timer > self.spawnInterval then
+        -- Randomize vertical gap height and clamp pipe Y within screen bounds.
         local gapHeight = math.random(GAP_HEIGHT_MIN, GAP_HEIGHT_MAX)
         local minY = -Pipe.HEIGHT + PIPE_MIN_TOP_MARGIN
         local maxY = self.game.virtualHeight - self.game.groundHeight - gapHeight - Pipe.HEIGHT - PIPE_MIN_BOTTOM_MARGIN
@@ -116,6 +119,7 @@ function PlayState:render()
 
     self.bird:render()
 
+    -- Render pause overlay and icon when paused.
     if self.paused then
         love.graphics.setColor(0, 0, 0, 0.4)
         love.graphics.rectangle('fill', 0, 0, self.game.virtualWidth, self.game.virtualHeight - self.game.groundHeight)
