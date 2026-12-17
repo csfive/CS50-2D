@@ -8,6 +8,7 @@ function ServeState:enter(params)
     self.highScores = params.highScores
     self.level = params.level
     self.recoverPoints = params.recoverPoints
+    self.hasKey = params.hasKey or false
     self.ball = Ball()
     self.ball.skin = math.random(7)
 end
@@ -27,6 +28,7 @@ function ServeState:update(dt)
             ball = self.ball,
             level = self.level,
             recoverPoints = self.recoverPoints,
+            hasKey = self.hasKey,
         })
     end
 

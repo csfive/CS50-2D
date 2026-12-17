@@ -37,13 +37,40 @@ function Brick:init(x, y)
     self.width = 32
     self.height = 16
     self.inPlay = true
+    self.locked = false
     self.psystem = love.graphics.newParticleSystem(gTextures['particle'], 64)
     self.psystem:setParticleLifetime(0.5, 1)
     self.psystem:setLinearAcceleration(-15, 0, 15, 80)
     self.psystem:setEmissionArea('normal', 10, 10)
 end
 
-function Brick:hit()
+function Brick:hit(hasKey)
+    -- Locked bricks can only be broken once the player has collected the key powerup.
+    if self.locked then
+        if not hasKey then
+            gSounds['wall-hit']:stop()
+            gSounds['wall-hit']:play()
+            return false
+        end
+
+        self.psystem:setColors(
+            paletteColors[5].r / 255,
+            paletteColors[5].g / 255,
+            paletteColors[5].b / 255,
+            1,
+            paletteColors[5].r / 255,
+            paletteColors[5].g / 255,
+            paletteColors[5].b / 255,
+            0
+        )
+        self.psystem:emit(64)
+        self.locked = false
+        self.inPlay = false
+        gSounds['brick-hit-1']:stop()
+        gSounds['brick-hit-1']:play()
+        return true
+    end
+
     self.psystem:setColors(
         paletteColors[self.color].r / 255,
         paletteColors[self.color].g / 255,
@@ -75,6 +102,7 @@ function Brick:hit()
         gSounds['brick-hit-1']:stop()
         gSounds['brick-hit-1']:play()
     end
+    return true
 end
 
 function Brick:update(dt)
@@ -83,7 +111,9 @@ end
 
 function Brick:render()
     if self.inPlay then
-        love.graphics.draw(gTextures['main'], gFrames['bricks'][1 + ((self.color - 1) * 4) + self.tier], self.x, self.y)
+        local quad = self.locked and gFrames['locked-brick']
+            or gFrames['bricks'][1 + ((self.color - 1) * 4) + self.tier]
+        love.graphics.draw(gTextures['main'], quad, self.x, self.y)
     end
 end
 

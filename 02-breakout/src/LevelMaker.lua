@@ -49,6 +49,10 @@ function LevelMaker.createMap(level)
     if #bricks == 0 then
         return LevelMaker.createMap(level)
     else
+        -- Occasionally include a locked brick in levels with multiple bricks.
+        if #bricks > 1 and math.random(2) == 1 then
+            bricks[math.random(#bricks)].locked = true
+        end
         return bricks
     end
 end

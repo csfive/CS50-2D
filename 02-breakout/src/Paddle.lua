@@ -8,6 +8,15 @@ function Paddle:init(skin)
     self.height = 16
     self.skin = skin
     self.size = 2
+    self.growPoints = 2000
+end
+
+-- Resize paddle within valid bounds (1..4) and keep it centered on screen.
+function Paddle:resize(delta)
+    self.size = math.max(1, math.min(4, self.size + delta))
+    local width = self.size * 32
+    self.x = math.max(0, math.min(VIRTUAL_WIDTH - width, self.x - (width - self.width) / 2))
+    self.width = width
 end
 
 function Paddle:update(dt)

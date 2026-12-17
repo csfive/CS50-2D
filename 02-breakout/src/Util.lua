@@ -30,6 +30,19 @@ function GenerateQuadsBricks(atlas)
     return table.slice(GenerateQuads(atlas, 32, 16), 1, 21)
 end
 
+-- Slice the locked brick quad and bottom-row powerup quads from the main sprite sheet.
+function GenerateQuadLockedBrick(atlas)
+    return love.graphics.newQuad(160, 48, 32, 16, atlas:getDimensions())
+end
+
+function GenerateQuadsPowerups(atlas)
+    local quads = {}
+    for i = 0, 9 do
+        quads[i + 1] = love.graphics.newQuad(i * 16, 192, 16, 16, atlas:getDimensions())
+    end
+    return quads
+end
+
 function GenerateQuadsPaddles(atlas)
     local x = 0
     local y = 64
