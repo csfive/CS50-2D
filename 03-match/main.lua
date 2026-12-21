@@ -11,6 +11,7 @@ local NUM_COLORS = 6
 local tileSheet
 local tileQuads = {}
 local board = {}
+local selected = nil
 
 function love.load()
     love.graphics.setDefaultFilter('nearest', 'nearest')
@@ -58,11 +59,44 @@ function love.draw()
         end
     end
 
+    if selected then
+        love.graphics.setLineWidth(2)
+        love.graphics.setColor(1, 0.9, 0.2)
+        love.graphics.rectangle('line', selected.x, selected.y, TILE_SIZE, TILE_SIZE)
+        love.graphics.setLineWidth(1)
+        love.graphics.setColor(1, 1, 1)
+    end
+
     push.finish()
 end
 
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
+    end
+end
+
+function love.mousepressed(x, y, button)
+    if button ~= 1 then
+        return
+    end
+
+    local gx, gy = push.toGame(x, y)
+    if not gx or not gy then
+        return
+    end
+
+    local col = math.floor((gx - BOARD_X) / TILE_SIZE) + 1
+    local row = math.floor((gy - BOARD_Y) / TILE_SIZE) + 1
+
+    if row >= 1 and row <= BOARD_SIZE and col >= 1 and col <= BOARD_SIZE then
+        local clicked = board[row][col]
+        if selected == clicked then
+            selected = nil
+        else
+            selected = clicked
+        end
+    else
+        selected = nil
     end
 end
