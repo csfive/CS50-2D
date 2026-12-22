@@ -1,4 +1,5 @@
 local push = require('lib.push')
+local Timer = require('lib.knife.timer')
 
 local W, H = 1280, 720
 local VW, VH = 512, 288
@@ -12,6 +13,23 @@ local tileSheet
 local tileQuads = {}
 local board = {}
 local selected = nil
+local isAnimating = false
+
+local function swapTiles(a, b)
+    a.row, b.row = b.row, a.row
+    a.col, b.col = b.col, a.col
+
+    board[a.row][a.col] = a
+    board[b.row][b.col] = b
+
+    isAnimating = true
+    Timer.tween(0.15, {
+        [a] = { x = b.x, y = b.y },
+        [b] = { x = a.x, y = a.y },
+    }):finish(function()
+        isAnimating = false
+    end)
+end
 
 function love.load()
     love.graphics.setDefaultFilter('nearest', 'nearest')
@@ -70,6 +88,10 @@ function love.draw()
     push.finish()
 end
 
+function love.update(dt)
+    Timer.update(dt)
+end
+
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
@@ -77,7 +99,7 @@ function love.keypressed(key)
 end
 
 function love.mousepressed(x, y, button)
-    if button ~= 1 then
+    if button ~= 1 or isAnimating then
         return
     end
 
@@ -92,6 +114,9 @@ function love.mousepressed(x, y, button)
     if row >= 1 and row <= BOARD_SIZE and col >= 1 and col <= BOARD_SIZE then
         local clicked = board[row][col]
         if selected == clicked then
+            selected = nil
+        elseif selected and math.abs(row - selected.row) + math.abs(col - selected.col) == 1 then
+            swapTiles(selected, clicked)
             selected = nil
         else
             selected = clicked
