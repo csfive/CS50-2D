@@ -14,6 +14,34 @@ local tileQuads = {}
 local board = {}
 local selected = nil
 local isAnimating = false
+local score = 0
+local font
+
+local function findMatches()
+    local matched = {}
+
+    for row = 1, BOARD_SIZE do
+        for col = 1, BOARD_SIZE do
+            local tile = board[row][col]
+            if tile then
+                if col <= BOARD_SIZE - 2 then
+                    local right1, right2 = board[row][col + 1], board[row][col + 2]
+                    if right1 and right2 and tile.color == right1.color and tile.color == right2.color then
+                        matched[tile], matched[right1], matched[right2] = true, true, true
+                    end
+                end
+                if row <= BOARD_SIZE - 2 then
+                    local down1, down2 = board[row + 1][col], board[row + 2][col]
+                    if down1 and down2 and tile.color == down1.color and tile.color == down2.color then
+                        matched[tile], matched[down1], matched[down2] = true, true, true
+                    end
+                end
+            end
+        end
+    end
+
+    return matched
+end
 
 local function swapTiles(a, b)
     a.row, b.row = b.row, a.row
@@ -28,6 +56,14 @@ local function swapTiles(a, b)
         [b] = { x = a.x, y = a.y },
     }):finish(function()
         isAnimating = false
+
+        local matched = findMatches()
+        if next(matched) then
+            for tile, _ in pairs(matched) do
+                board[tile.row][tile.col] = nil
+                score = score + 50
+            end
+        end
     end)
 end
 
@@ -42,6 +78,8 @@ function love.load()
         resizable = true,
     })
     push.setupScreen(VW, VH, { upscale = 'normal' })
+
+    font = love.graphics.newFont('fonts/font.ttf', 16)
 
     tileSheet = love.graphics.newImage('graphics/match3.png')
     for i = 1, NUM_COLORS do
@@ -73,7 +111,9 @@ function love.draw()
     for row = 1, BOARD_SIZE do
         for col = 1, BOARD_SIZE do
             local tile = board[row][col]
-            love.graphics.draw(tileSheet, tileQuads[tile.color], tile.x, tile.y)
+            if tile then
+                love.graphics.draw(tileSheet, tileQuads[tile.color], tile.x, tile.y)
+            end
         end
     end
 
@@ -84,6 +124,9 @@ function love.draw()
         love.graphics.setLineWidth(1)
         love.graphics.setColor(1, 1, 1)
     end
+
+    love.graphics.setFont(font)
+    love.graphics.print('Score: ' .. score, 8, 8)
 
     push.finish()
 end
@@ -113,7 +156,9 @@ function love.mousepressed(x, y, button)
 
     if row >= 1 and row <= BOARD_SIZE and col >= 1 and col <= BOARD_SIZE then
         local clicked = board[row][col]
-        if selected == clicked then
+        if not clicked then
+            selected = nil
+        elseif selected == clicked then
             selected = nil
         elseif selected and math.abs(row - selected.row) + math.abs(col - selected.col) == 1 then
             swapTiles(selected, clicked)
