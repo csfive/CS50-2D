@@ -207,6 +207,10 @@ function love.resize(w, h)
     push.resize(w, h)
 end
 
+function love.update(dt)
+    Timer.update(dt)
+end
+
 function love.draw()
     push.start()
 
@@ -232,10 +236,6 @@ function love.draw()
     love.graphics.print('Score: ' .. score, 8, 8)
 
     push.finish()
-end
-
-function love.update(dt)
-    Timer.update(dt)
 end
 
 function love.keypressed(key)
