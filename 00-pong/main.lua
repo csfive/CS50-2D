@@ -14,10 +14,6 @@ local score1, score2 = 0, 0
 local server, winner = 1, 0
 local state = 'serve' -- 'serve' | 'play' | 'done'
 
-local function movePaddle(paddle, dir, dt)
-    paddle.y = math.max(0, math.min(VH - paddle.h, paddle.y + dir * PADDLE_SPEED * dt))
-end
-
 local function collides(a, b)
     if a.x >= b.x + b.w or b.x >= a.x + a.w then
         return false
@@ -28,6 +24,10 @@ local function collides(a, b)
     return true
 end
 
+local function movePaddle(paddle, dir, dt)
+    paddle.y = math.max(0, math.min(VH - paddle.h, paddle.y + dir * PADDLE_SPEED * dt))
+end
+
 local function resetBall()
     ball.x = (VW - ball.w) / 2
     ball.y = (VH - ball.h) / 2
@@ -35,10 +35,10 @@ local function resetBall()
     ball.dy = 0
 end
 
-local function serveBall()
-    local speedX = math.random(140, 200)
-    ball.dx = server == 1 and speedX or -speedX
-    ball.dy = math.random(-50, 50)
+local function bounceWall(resetY)
+    ball.y = resetY
+    ball.dy = -ball.dy
+    sounds.wall_hit:play()
 end
 
 local function bouncePaddle(resetX)
@@ -49,7 +49,6 @@ local function bouncePaddle(resetX)
 end
 
 local function scorePoint(scorer)
-    sounds.score:play()
     if scorer == 1 then
         score1 = score1 + 1
         server = 2
@@ -65,6 +64,8 @@ local function scorePoint(scorer)
         resetBall()
         state = 'serve'
     end
+
+    sounds.score:play()
 end
 
 function love.load()
@@ -125,13 +126,9 @@ function love.update(dt)
     ball.y = ball.y + ball.dy * dt
 
     if ball.y <= 0 then
-        ball.y = 0
-        ball.dy = -ball.dy
-        sounds.wall_hit:play()
+        bounceWall(0)
     elseif ball.y >= VH - ball.h then
-        ball.y = VH - ball.h
-        ball.dy = -ball.dy
-        sounds.wall_hit:play()
+        bounceWall(VH - ball.h)
     end
 
     if collides(ball, p1) then
@@ -154,8 +151,8 @@ function love.draw()
 
     love.graphics.setColor(0.95, 0.96, 0.98)
     love.graphics.setFont(fonts.score)
-    love.graphics.print(tostring(score1), VW / 2 - 50, VH / 3)
-    love.graphics.print(tostring(score2), VW / 2 + 30, VH / 3)
+    love.graphics.printf(score1, 0, VH / 3, VW / 2 - 24, 'right')
+    love.graphics.printf(score2, VW / 2 + 24, VH / 3, VW / 2 - 24, 'left')
 
     love.graphics.setFont(fonts.small)
     if state == 'serve' then
@@ -177,9 +174,11 @@ end
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
-    elseif key == 'enter' or key == 'return' then
+    elseif key == 'return' then
         if state == 'serve' then
-            serveBall()
+            local speedX = math.random(140, 200)
+            ball.dx = server == 1 and speedX or -speedX
+            ball.dy = math.random(-50, 50)
             state = 'play'
         elseif state == 'done' then
             score1, score2 = 0, 0
