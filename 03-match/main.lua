@@ -9,7 +9,7 @@ local BOARD_X = (VW - BOARD_SIZE * TILE_SIZE) / 2
 local BOARD_Y = (VH - BOARD_SIZE * TILE_SIZE) / 2
 local NUM_COLORS = 6
 
-local tileSheet
+local images, sounds
 local tileQuads = {}
 local board = {}
 local selected = nil
@@ -152,6 +152,9 @@ local function resolveMatches()
         score = score + 50
     end
 
+    sounds.match:stop()
+    sounds.match:play()
+
     local tweens = fallAndRefill()
     Timer.tween(0.25, tweens):finish(resolveMatches)
 end
@@ -171,6 +174,7 @@ local function swapTiles(a, b)
             resolveMatches()
         else
             swapLogic(a, b)
+            sounds.error:play()
             Timer.tween(0.15, {
                 [a] = { x = ax, y = ay },
                 [b] = { x = bx, y = by },
@@ -195,9 +199,19 @@ function love.load()
 
     font = love.graphics.newFont('fonts/font.ttf', 16)
 
-    tileSheet = love.graphics.newImage('graphics/match3.png')
+    images = {
+        background = love.graphics.newImage('images/background.png'),
+        tiles = love.graphics.newImage('images/match3.png'),
+    }
+
+    sounds = {
+        select = love.audio.newSource('sounds/select.wav', 'static'),
+        match = love.audio.newSource('sounds/match.wav', 'static'),
+        error = love.audio.newSource('sounds/error.wav', 'static'),
+    }
+
     for i = 1, NUM_COLORS do
-        tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, tileSheet:getDimensions())
+        tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, images.tiles:getDimensions())
     end
 
     initBoard()
@@ -215,11 +229,12 @@ function love.draw()
     push.start()
 
     love.graphics.clear(0.12, 0.14, 0.18)
+    love.graphics.draw(images.background, 0, 0)
     for row = 1, BOARD_SIZE do
         for col = 1, BOARD_SIZE do
             local tile = board[row][col]
             if tile then
-                love.graphics.draw(tileSheet, tileQuads[tile.color], tile.x, tile.y)
+                love.graphics.draw(images.tiles, tileQuads[tile.color], tile.x, tile.y)
             end
         end
     end
@@ -266,6 +281,7 @@ function love.mousepressed(x, y, button)
             selected = nil
         else
             selected = clicked
+            sounds.select:play()
         end
     else
         selected = nil
