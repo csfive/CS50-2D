@@ -58,6 +58,19 @@ function GenerateQuadsBricks(atlas)
     return table.slice(GenerateQuads(atlas, 32, 16), 1, 21)
 end
 
+-- [ASSIGNMENT] slice locked brick and bottom-row powerup icons from sprite sheet
+function GenerateQuadLockedBrick(atlas)
+    return love.graphics.newQuad(160, 48, 32, 16, atlas:getDimensions())
+end
+
+function GenerateQuadsPowerups(atlas)
+    local quads = {}
+    for i = 0, 9 do
+        quads[i + 1] = love.graphics.newQuad(i * 16, 192, 16, 16, atlas:getDimensions())
+    end
+    return quads
+end
+
 --[[
     This function is specifically made to piece out the paddles from the
     sprite sheet. For this, we have to piece out the paddles a little more

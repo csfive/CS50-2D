@@ -121,8 +121,12 @@ function LevelMaker.createMap(level)
 
     -- in the event we didn't generate any bricks, try again
     if #bricks == 0 then
-        return self.createMap(level)
+        return LevelMaker.createMap(level)
     else
+        -- [ASSIGNMENT] occasionally spawn a locked brick in multi-brick levels
+        if #bricks > 1 and math.random(2) == 1 then
+            bricks[math.random(#bricks)].locked = true
+        end
         return bricks
     end
 end

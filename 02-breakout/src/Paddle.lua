@@ -40,6 +40,17 @@ function Paddle:init(skin)
     -- the variant is which of the four paddle sizes we currently are; 2
     -- is the starting size, as the smallest is too tough to start with
     self.size = 2
+
+    -- [ASSIGNMENT] score threshold for growing paddle size
+    self.growPoints = 2000
+end
+
+-- [ASSIGNMENT] grow or shrink paddle within bounds (1..4) and keep centered
+function Paddle:resize(delta)
+    self.size = math.max(1, math.min(4, self.size + delta))
+    local width = self.size * 32
+    self.x = math.max(0, math.min(VIRTUAL_WIDTH - width, self.x - (width - self.width) / 2))
+    self.width = width
 end
 
 function Paddle:update(dt)

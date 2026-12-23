@@ -51,7 +51,8 @@ function PaddleSelectState:update(dt)
             health = 3,
             score = 0,
             highScores = self.highScores,
-            level = 32,
+            -- [ASSIGNMENT] start from level 1 (official distro left debug value 32)
+            level = 1,
             recoverPoints = 5000
         })
     end

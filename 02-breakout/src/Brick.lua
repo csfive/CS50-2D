@@ -63,6 +63,9 @@ function Brick:init(x, y)
     -- used to determine whether this brick should be rendered
     self.inPlay = true
 
+    -- [ASSIGNMENT] locked bricks require a key powerup to break
+    self.locked = false
+
     -- particle system belonging to the brick, emitted on hit
     self.psystem = love.graphics.newParticleSystem(gTextures['particle'], 64)
 
@@ -84,7 +87,33 @@ end
     Triggers a hit on the brick, taking it out of play if at 0 health or
     changing its color otherwise.
 ]]
-function Brick:hit()
+function Brick:hit(hasKey)
+    -- [ASSIGNMENT] locked bricks deflect normally unless player has the key
+    if self.locked then
+        if not hasKey then
+            gSounds['wall-hit']:stop()
+            gSounds['wall-hit']:play()
+            return false
+        end
+
+        self.psystem:setColors(
+            paletteColors[5].r / 255,
+            paletteColors[5].g / 255,
+            paletteColors[5].b / 255,
+            1,
+            paletteColors[5].r / 255,
+            paletteColors[5].g / 255,
+            paletteColors[5].b / 255,
+            0
+        )
+        self.psystem:emit(64)
+        self.locked = false
+        self.inPlay = false
+        gSounds['brick-hit-1']:stop()
+        gSounds['brick-hit-1']:play()
+        return true
+    end
+
     -- set the particle system to interpolate between two colors; in this case, we give
     -- it our self.color but with varying alpha; brighter for higher tiers, fading to 0
     -- over the particle's lifetime (the second color)
@@ -127,6 +156,8 @@ function Brick:hit()
         gSounds['brick-hit-1']:stop()
         gSounds['brick-hit-1']:play()
     end
+
+    return true
 end
 
 function Brick:update(dt)
@@ -135,11 +166,10 @@ end
 
 function Brick:render()
     if self.inPlay then
-        love.graphics.draw(gTextures['main'],
-            -- multiply color by 4 (-1) to get our color offset, then add tier to that
-            -- to draw the correct tier and color brick onto the screen
-            gFrames['bricks'][1 + ((self.color - 1) * 4) + self.tier],
-            self.x, self.y)
+        -- [ASSIGNMENT] render locked brick quad when locked
+        local quad = self.locked and gFrames['locked-brick']
+            or gFrames['bricks'][1 + ((self.color - 1) * 4) + self.tier]
+        love.graphics.draw(gTextures['main'], quad, self.x, self.y)
     end
 end
 
