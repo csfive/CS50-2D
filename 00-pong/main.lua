@@ -238,11 +238,19 @@ function love.update(dt)
         player1.dy = 0
     end
 
-    -- player 2
-    if love.keyboard.isDown('up') then
-        player2.dy = -PADDLE_SPEED
-    elseif love.keyboard.isDown('down') then
-        player2.dy = PADDLE_SPEED
+    -- [ASSIGNMENT] AI-controlled player 2: track ball center with deadzone when approaching
+    if gameState == 'play' and ball.dx > 0 then
+        local ballCenterY = ball.y + ball.height / 2
+        local paddleCenterY = player2.y + player2.height / 2
+        local deadzone = 4
+
+        if ballCenterY < paddleCenterY - deadzone then
+            player2.dy = -PADDLE_SPEED
+        elseif ballCenterY > paddleCenterY + deadzone then
+            player2.dy = PADDLE_SPEED
+        else
+            player2.dy = 0
+        end
     else
         player2.dy = 0
     end
