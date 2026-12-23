@@ -2,10 +2,7 @@
 
 [中文](./README.md) · English
 
-Personal solutions for Harvard [CS50 2D](https://cs50.harvard.edu/games/). Notes live at [CS Five](https://csfive.org/cs50-2d/).
-
-- `main` branch: preserves the official distro structure with weekly assignment implementations.
-- [`mini`](https://github.com/csfive/CS50-2D/tree/mini) branch: minimal from-scratch rewrites built from an empty `main.lua` to practice project architecture.
+Personal solutions for Harvard [CS50 2D](https://cs50.harvard.edu/games/). Notes live at [CS Five](https://csfive.org/cs50-2d/), and the [`mini`](https://github.com/csfive/CS50-2D/tree/mini) branch holds my clean, from-scratch minimal rewrites.
 
 ## Progress
 

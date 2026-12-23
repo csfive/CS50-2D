@@ -2,10 +2,7 @@
 
 中文 · [English](./README.en.md)
 
-哈佛 [CS50 2D](https://cs50.harvard.edu/games/) 个人作业代码，配套笔记见 [CS Five](https://csfive.org/cs50-2d/)。
-
-- `main` 分支：严格保留官方 distro 结构并完成各周作业。
-- [`mini`](https://github.com/csfive/CS50-2D/tree/mini) 分支：从空 `main.lua` 手写的极简核心版，用于练习从 0 搭项目。
+哈佛 [CS50 2D](https://cs50.harvard.edu/games/) 个人作业代码，配套笔记见 [CS Five](https://csfive.org/cs50-2d/)，[`mini`](https://github.com/csfive/CS50-2D/tree/mini) 分支是我按自己代码洁癖从零手写的极简版。
 
 ## 进度
 
