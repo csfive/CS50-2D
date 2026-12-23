@@ -61,7 +61,7 @@ function PlayState:enter(params)
     self.level = params.level
 
     -- spawn a board and place it toward the right
-    self.board = params.board or Board(VIRTUAL_WIDTH - 272, 16)
+    self.board = params.board or Board(VIRTUAL_WIDTH - 272, 16, self.level)
 
     -- grab score from params if it was passed
     self.score = params.score or 0
@@ -121,59 +121,86 @@ function PlayState:update(dt)
             gSounds['select']:play()
         end
 
+        -- [ASSIGNMENT] handle mouse click selection/swapping via push.toGame
+        local mouseClick = love.mouse.wasPressed(1)
+        if mouseClick then
+            local gx, gy = push.toGame(mouseClick.x, mouseClick.y)
+            if gx and gy then
+                local gridX = math.floor((gx - self.board.x) / 32) + 1
+                local gridY = math.floor((gy - self.board.y) / 32) + 1
+                if gridX >= 1 and gridX <= 8 and gridY >= 1 and gridY <= 8 then
+                    self.boardHighlightX = gridX - 1
+                    self.boardHighlightY = gridY - 1
+                    gSounds['select']:play()
+                    self:selectTile(gridX, gridY)
+                end
+            end
+        end
+
         -- if we've pressed enter, to select or deselect a tile...
         if love.keyboard.wasPressed('enter') or love.keyboard.wasPressed('return') then
-
             local x = self.boardHighlightX + 1
             local y = self.boardHighlightY + 1
-            
-            -- if nothing is highlighted, highlight current tile
-            if not self.highlightedTile then
-                self.highlightedTile = self.board.tiles[y][x]
-
-            -- if we select the position already highlighted, remove highlight
-            elseif self.highlightedTile == self.board.tiles[y][x] then
-                self.highlightedTile = nil
-
-            -- if the difference between X and Y combined of this highlighted tile
-            -- vs the previous is not equal to 1, also remove highlight
-            elseif math.abs(self.highlightedTile.gridX - x) + math.abs(self.highlightedTile.gridY - y) > 1 then
-                gSounds['error']:play()
-                self.highlightedTile = nil
-            else
-                
-                -- swap grid positions of tiles
-                local tempX = self.highlightedTile.gridX
-                local tempY = self.highlightedTile.gridY
-
-                local newTile = self.board.tiles[y][x]
-
-                self.highlightedTile.gridX = newTile.gridX
-                self.highlightedTile.gridY = newTile.gridY
-                newTile.gridX = tempX
-                newTile.gridY = tempY
-
-                -- swap tiles in the tiles table
-                self.board.tiles[self.highlightedTile.gridY][self.highlightedTile.gridX] =
-                    self.highlightedTile
-
-                self.board.tiles[newTile.gridY][newTile.gridX] = newTile
-
-                -- tween coordinates between the two so they swap
-                Timer.tween(0.1, {
-                    [self.highlightedTile] = {x = newTile.x, y = newTile.y},
-                    [newTile] = {x = self.highlightedTile.x, y = self.highlightedTile.y}
-                })
-                
-                -- once the swap is finished, we can tween falling blocks as needed
-                :finish(function()
-                    self:calculateMatches()
-                end)
-            end
+            self:selectTile(x, y)
         end
     end
 
     Timer.update(dt)
+end
+
+-- [ASSIGNMENT] shared tile selection/swap logic for keyboard and mouse, reverting invalid swaps
+function PlayState:selectTile(x, y)
+    -- if nothing is highlighted, highlight current tile
+    if not self.highlightedTile then
+        self.highlightedTile = self.board.tiles[y][x]
+
+    -- if we select the position already highlighted, remove highlight
+    elseif self.highlightedTile == self.board.tiles[y][x] then
+        self.highlightedTile = nil
+
+    -- if the difference between X and Y combined of this highlighted tile
+    -- vs the previous is not equal to 1, also remove highlight
+    elseif math.abs(self.highlightedTile.gridX - x) + math.abs(self.highlightedTile.gridY - y) > 1 then
+        gSounds['error']:play()
+        self.highlightedTile = nil
+    else
+        local firstTile = self.highlightedTile
+        local secondTile = self.board.tiles[y][x]
+        self.highlightedTile = nil
+        self.canInput = false
+
+        local function swapGrid(a, b)
+            a.gridX, b.gridX = b.gridX, a.gridX
+            a.gridY, b.gridY = b.gridY, a.gridY
+            self.board.tiles[a.gridY][a.gridX] = a
+            self.board.tiles[b.gridY][b.gridX] = b
+        end
+
+        local firstX, firstY = firstTile.x, firstTile.y
+        local secondX, secondY = secondTile.x, secondTile.y
+
+        swapGrid(firstTile, secondTile)
+
+        -- tween coordinates between the two so they swap
+        Timer.tween(0.1, {
+            [firstTile] = {x = secondX, y = secondY},
+            [secondTile] = {x = firstX, y = firstY}
+        }):finish(function()
+            if self.board:calculateMatches() then
+                self:calculateMatches()
+            else
+                -- revert swap if no match was produced
+                gSounds['error']:play()
+                swapGrid(firstTile, secondTile)
+                Timer.tween(0.1, {
+                    [firstTile] = {x = firstX, y = firstY},
+                    [secondTile] = {x = secondX, y = secondY}
+                }):finish(function()
+                    self.canInput = true
+                end)
+            end
+        end)
+    end
 end
 
 --[[
@@ -192,9 +219,12 @@ function PlayState:calculateMatches()
         gSounds['match']:stop()
         gSounds['match']:play()
 
-        -- add score for each match
+        -- [ASSIGNMENT] award points scaled by tile variety and +1s time per matched tile
         for k, match in pairs(matches) do
-            self.score = self.score + #match * 50
+            for _, tile in pairs(match) do
+                self.score = self.score + 50 + (tile.variety - 1) * 25
+                self.timer = self.timer + 1
+            end
         end
 
         -- remove any tiles that matched from the board, making empty spaces
@@ -214,6 +244,10 @@ function PlayState:calculateMatches()
     
     -- if no matches, we can continue playing
     else
+        -- [ASSIGNMENT] reset the board if no valid moves remain
+        if not self.board:hasPossibleMatches() then
+            self.board:initializeTiles()
+        end
         self.canInput = true
     end
 end

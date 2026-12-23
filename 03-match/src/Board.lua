@@ -13,12 +13,26 @@
 
 Board = Class{}
 
-function Board:init(x, y)
+-- [ASSIGNMENT] subset of 8 distinct colors so boards reliably have valid matches
+local BOARD_COLORS = { 1, 2, 5, 6, 9, 10, 14, 15 }
+local SHINY_CHANCE = 10
+
+function Board:init(x, y, level)
     self.x = x
     self.y = y
+    self.level = level or 1
     self.matches = {}
 
     self:initializeTiles()
+end
+
+-- [ASSIGNMENT] helper to spawn a tile respecting level variety cap and shiny chance
+function Board:createRandomTile(gridX, gridY)
+    local color = BOARD_COLORS[math.random(#BOARD_COLORS)]
+    local maxVariety = math.min(6, self.level)
+    local variety = math.random(1, maxVariety)
+    local shiny = math.random(SHINY_CHANCE) == 1
+    return Tile(gridX, gridY, color, variety, shiny)
 end
 
 function Board:initializeTiles()
@@ -32,16 +46,55 @@ function Board:initializeTiles()
         for tileX = 1, 8 do
             
             -- create a new tile at X,Y with a random color and variety
-            table.insert(self.tiles[tileY], Tile(tileX, tileY, math.random(18), math.random(6)))
+            table.insert(self.tiles[tileY], self:createRandomTile(tileX, tileY))
         end
     end
 
-    while self:calculateMatches() do
-        
-        -- recursively initialize if matches were returned so we always have
-        -- a matchless board on start
+    -- [ASSIGNMENT] ensure board starts with no pre-existing matches and at least one valid move
+    while self:calculateMatches() or not self:hasPossibleMatches() do
         self:initializeTiles()
     end
+end
+
+-- [ASSIGNMENT] check if any adjacent swap on the board produces a match
+function Board:hasPossibleMatches()
+    local savedMatches = self.matches
+
+    local function swapGrid(a, b)
+        a.gridX, b.gridX = b.gridX, a.gridX
+        a.gridY, b.gridY = b.gridY, a.gridY
+        self.tiles[a.gridY][a.gridX] = a
+        self.tiles[b.gridY][b.gridX] = b
+    end
+
+    for y = 1, 8 do
+        for x = 1, 8 do
+            local tile = self.tiles[y][x]
+            if x < 8 then
+                local right = self.tiles[y][x + 1]
+                swapGrid(tile, right)
+                local found = self:calculateMatches() ~= false
+                swapGrid(tile, right)
+                if found then
+                    self.matches = savedMatches
+                    return true
+                end
+            end
+            if y < 8 then
+                local down = self.tiles[y + 1][x]
+                swapGrid(tile, down)
+                local found = self:calculateMatches() ~= false
+                swapGrid(tile, down)
+                if found then
+                    self.matches = savedMatches
+                    return true
+                end
+            end
+        end
+    end
+
+    self.matches = savedMatches
+    return false
 end
 
 --[[
@@ -75,12 +128,23 @@ function Board:calculateMatches()
                 -- if we have a match of 3 or more up to now, add it to our matches table
                 if matchNum >= 3 then
                     local match = {}
+                    local hasShiny = false
 
                     -- go backwards from here by matchNum
                     for x2 = x - 1, x - matchNum, -1 do
-                        
+                        if self.tiles[y][x2].shiny then
+                            hasShiny = true
+                        end
                         -- add each tile to the match that's in that match
                         table.insert(match, self.tiles[y][x2])
+                    end
+
+                    -- [ASSIGNMENT] shiny tile in horizontal match clears entire row
+                    if hasShiny then
+                        match = {}
+                        for x2 = 1, 8 do
+                            table.insert(match, self.tiles[y][x2])
+                        end
                     end
 
                     -- add this match to our total matches table
@@ -99,10 +163,22 @@ function Board:calculateMatches()
         -- account for the last column ending with a match
         if matchNum >= 3 then
             local match = {}
+            local hasShiny = false
             
             -- go backwards from end of last column by matchNum
             for x = 8, 8 - matchNum + 1, -1 do
+                if self.tiles[y][x].shiny then
+                    hasShiny = true
+                end
                 table.insert(match, self.tiles[y][x])
+            end
+
+            -- [ASSIGNMENT] shiny tile in horizontal match clears entire row
+            if hasShiny then
+                match = {}
+                for x = 1, 8 do
+                    table.insert(match, self.tiles[y][x])
+                end
             end
 
             table.insert(matches, match)
@@ -124,9 +200,21 @@ function Board:calculateMatches()
 
                 if matchNum >= 3 then
                     local match = {}
+                    local hasShiny = false
 
                     for y2 = y - 1, y - matchNum, -1 do
+                        if self.tiles[y2][x].shiny then
+                            hasShiny = true
+                        end
                         table.insert(match, self.tiles[y2][x])
+                    end
+
+                    -- [ASSIGNMENT] shiny tile in vertical match clears entire column
+                    if hasShiny then
+                        match = {}
+                        for y2 = 1, 8 do
+                            table.insert(match, self.tiles[y2][x])
+                        end
                     end
 
                     table.insert(matches, match)
@@ -144,10 +232,22 @@ function Board:calculateMatches()
         -- account for the last row ending with a match
         if matchNum >= 3 then
             local match = {}
+            local hasShiny = false
             
             -- go backwards from end of last row by matchNum
             for y = 8, 8 - matchNum + 1, -1 do
+                if self.tiles[y][x].shiny then
+                    hasShiny = true
+                end
                 table.insert(match, self.tiles[y][x])
+            end
+
+            -- [ASSIGNMENT] shiny tile in vertical match clears entire column
+            if hasShiny then
+                match = {}
+                for y = 1, 8 do
+                    table.insert(match, self.tiles[y][x])
+                end
             end
 
             table.insert(matches, match)
@@ -239,14 +339,14 @@ function Board:getFallingTiles()
             -- if the tile is nil, we need to add a new one
             if not tile then
 
-                -- new tile with random color and variety
-                local tile = Tile(x, y, math.random(18), math.random(6))
-                tile.y = -32
-                self.tiles[y][x] = tile
+                -- [ASSIGNMENT] spawn replacement tile using level variety cap and shiny chance
+                local newTile = self:createRandomTile(x, y)
+                newTile.y = -32
+                self.tiles[y][x] = newTile
 
                 -- create a new tween to return for this tile to fall down
-                tweens[tile] = {
-                    y = (tile.gridY - 1) * 32
+                tweens[newTile] = {
+                    y = (newTile.gridY - 1) * 32
                 }
             end
         end

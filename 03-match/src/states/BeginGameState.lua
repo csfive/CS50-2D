@@ -30,6 +30,10 @@ function BeginGameState:enter(def)
     
     -- grab level # from the def we're passed
     self.level = def.level
+    self.score = def.score or 0
+
+    -- [ASSIGNMENT] create board with current level so Level 1 uses flat tiles only
+    self.board = Board(VIRTUAL_WIDTH - 272, 16, self.level)
 
     --
     -- animate our white screen fade-in, then animate a drop-down with
@@ -61,7 +65,8 @@ function BeginGameState:enter(def)
                 :finish(function()
                     gStateMachine:change('play', {
                         level = self.level,
-                        board = self.board
+                        board = self.board,
+                        score = self.score
                     })
                 end)
             end)
