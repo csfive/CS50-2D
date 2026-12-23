@@ -86,7 +86,11 @@ function love.load()
         ['background'] = love.graphics.newImage('background.png'),
         ['ground'] = love.graphics.newImage('ground.png'),
         ['bird'] = love.graphics.newImage('bird.png'),
-        ['pipe'] = love.graphics.newImage('pipe.png')
+        ['pipe'] = love.graphics.newImage('pipe.png'),
+        -- [ASSIGNMENT] medal sprites for ScoreState
+        ['medal_bronze'] = love.graphics.newImage('medal_bronze.png'),
+        ['medal_silver'] = love.graphics.newImage('medal_silver.png'),
+        ['medal_gold'] = love.graphics.newImage('medal_gold.png')
     }
 
     -- initialize our table of sounds

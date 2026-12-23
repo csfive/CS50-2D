@@ -23,28 +23,47 @@ function PlayState:init()
     self.timer = 0
     self.score = 0
 
+    -- [ASSIGNMENT] randomized pipe spawn interval and pause flag
+    self.spawnInterval = math.random() * 1.2 + 1.6
+    self.paused = false
+
     -- initialize our last recorded Y value for a gap placement to base other gaps off of
     self.lastY = -PIPE_HEIGHT + math.random(80) + 20
 end
 
 function PlayState:update(dt)
+    -- [ASSIGNMENT] toggle pause with 'p', freezing gameplay, scrolling, and music
+    if love.keyboard.wasPressed('p') then
+        self.paused = not self.paused
+        scrolling = not self.paused
+        if self.paused then
+            gSounds['music']:pause()
+        else
+            gSounds['music']:play()
+        end
+        return
+    end
+
+    if self.paused then
+        return
+    end
+
     -- update timer for pipe spawning
     self.timer = self.timer + dt
 
-    -- spawn a new pipe pair every second and a half
-    if self.timer > 2 then
-        -- modify the last Y coordinate we placed so pipe gaps aren't too far apart
-        -- no higher than 10 pixels below the top edge of the screen,
-        -- and no lower than a gap length (90 pixels) from the bottom
+    -- [ASSIGNMENT] spawn pipe pairs at randomized intervals with randomized vertical gaps
+    if self.timer > self.spawnInterval then
+        local gapHeight = math.random(80, 115)
         local y = math.max(-PIPE_HEIGHT + 10,
-            math.min(self.lastY + math.random(-20, 20), VIRTUAL_HEIGHT - 90 - PIPE_HEIGHT))
+            math.min(self.lastY + math.random(-20, 20), VIRTUAL_HEIGHT - 16 - gapHeight - PIPE_HEIGHT - 10))
         self.lastY = y
 
         -- add a new pipe pair at the end of the screen at our new Y
-        table.insert(self.pipePairs, PipePair(y))
+        table.insert(self.pipePairs, PipePair(y, gapHeight))
 
-        -- reset timer
+        -- reset timer and pick next random interval
         self.timer = 0
+        self.spawnInterval = math.random() * 1.2 + 1.6
     end
 
     -- for every pair of pipes..
@@ -110,6 +129,22 @@ function PlayState:render()
     love.graphics.print('Score: ' .. tostring(self.score), 8, 8)
 
     self.bird:render()
+
+    -- [ASSIGNMENT] render pause overlay and icon when paused
+    if self.paused then
+        love.graphics.setColor(0, 0, 0, 0.4)
+        love.graphics.rectangle('fill', 0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - 16)
+
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.rectangle('fill', VIRTUAL_WIDTH / 2 - 10, 92, 6, 20)
+        love.graphics.rectangle('fill', VIRTUAL_WIDTH / 2 + 4, 92, 6, 20)
+
+        love.graphics.setFont(flappyFont)
+        love.graphics.printf('PAUSED', 0, 122, VIRTUAL_WIDTH, 'center')
+
+        love.graphics.setFont(mediumFont)
+        love.graphics.printf('Press P to Resume', 0, 158, VIRTUAL_WIDTH, 'center')
+    end
 end
 
 --[[

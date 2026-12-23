@@ -16,6 +16,17 @@ ScoreState = Class{__includes = BaseState}
 ]]
 function ScoreState:enter(params)
     self.score = params.score
+
+    -- [ASSIGNMENT] award bronze/silver/gold medal based on score
+    if self.score >= 10 then
+        self.medal = { image = gTextures['medal_gold'], label = 'Gold Medal' }
+    elseif self.score >= 5 then
+        self.medal = { image = gTextures['medal_silver'], label = 'Silver Medal' }
+    elseif self.score >= 1 then
+        self.medal = { image = gTextures['medal_bronze'], label = 'Bronze Medal' }
+    else
+        self.medal = nil
+    end
 end
 
 function ScoreState:update(dt)
@@ -28,10 +39,20 @@ end
 function ScoreState:render()
     -- simply render the score to the middle of the screen
     love.graphics.setFont(flappyFont)
-    love.graphics.printf('Oof! You lost!', 0, 64, VIRTUAL_WIDTH, 'center')
+    love.graphics.printf('Oof! You lost!', 0, 48, VIRTUAL_WIDTH, 'center')
 
     love.graphics.setFont(mediumFont)
-    love.graphics.printf('Score: ' .. tostring(self.score), 0, 100, VIRTUAL_WIDTH, 'center')
+    love.graphics.printf('Score: ' .. tostring(self.score), 0, 84, VIRTUAL_WIDTH, 'center')
 
-    love.graphics.printf('Press Enter to Play Again!', 0, 160, VIRTUAL_WIDTH, 'center')
+    -- [ASSIGNMENT] render awarded medal image and label
+    if self.medal then
+        local scale = 2
+        local width = self.medal.image:getWidth() * scale
+        love.graphics.draw(self.medal.image, VIRTUAL_WIDTH / 2 - width / 2, 106, 0, scale, scale)
+        love.graphics.setFont(smallFont)
+        love.graphics.printf(self.medal.label, 0, 160, VIRTUAL_WIDTH, 'center')
+    end
+
+    love.graphics.setFont(mediumFont)
+    love.graphics.printf('Press Enter to Play Again!', 0, self.medal and 192 or 140, VIRTUAL_WIDTH, 'center')
 end
