@@ -1,148 +1,129 @@
-local Class = require('class')
-local BaseState = require('states.BaseState')
-local Bird = require('Bird')
-local Pipe = require('Pipe')
-local PipePair = require('PipePair')
+--[[
+    PlayState Class
+    Author: Colton Ogden
+    cogden@cs50.harvard.edu
 
-local PlayState = Class({ __includes = BaseState })
+    The PlayState class is the bulk of the game, where the player actually controls the bird and
+    avoids pipes. When the player collides with a pipe, we should go to the GameOver state, where
+    we then go back to the main menu.
+]]
 
-local SPAWN_INTERVAL_MIN, SPAWN_INTERVAL_MAX = 1.6, 2.8
-local GAP_HEIGHT_MIN, GAP_HEIGHT_MAX = 80, 115
-local PIPE_MIN_TOP_MARGIN, PIPE_MIN_BOTTOM_MARGIN = 10, 10
-local PIPE_Y_VARIANCE = 20
-local INITIAL_Y_RANGE, INITIAL_Y_OFFSET = 80, 20
+PlayState = Class{__includes = BaseState}
 
--- Randomize horizontal spawn interval between pipe pairs.
-local function nextSpawnInterval()
-    return math.random() * (SPAWN_INTERVAL_MAX - SPAWN_INTERVAL_MIN) + SPAWN_INTERVAL_MIN
-end
+PIPE_SPEED = 60
+PIPE_WIDTH = 70
+PIPE_HEIGHT = 288
 
-function PlayState:init(game)
-    self.game = game
-    self.bird = Bird(game)
+BIRD_WIDTH = 38
+BIRD_HEIGHT = 24
+
+function PlayState:init()
+    self.bird = Bird()
     self.pipePairs = {}
     self.timer = 0
-    self.spawnInterval = nextSpawnInterval()
     self.score = 0
-    self.paused = false
-    self.lastY = -Pipe.HEIGHT + math.random(INITIAL_Y_RANGE) + INITIAL_Y_OFFSET
-end
 
-function PlayState:gameOver()
-    self.game.sounds.explosion:play()
-    self.game.sounds.hurt:play()
-
-    self.game.stateMachine:change('score', {
-        score = self.score,
-    })
-end
-
--- Toggle pause state: freeze gameplay, scrolling, and background music.
-function PlayState:togglePause()
-    self.paused = not self.paused
-    self.game.scrolling = not self.paused
-
-    if self.paused then
-        self.game.sounds.music:pause()
-    else
-        self.game.sounds.music:play()
-    end
+    -- initialize our last recorded Y value for a gap placement to base other gaps off of
+    self.lastY = -PIPE_HEIGHT + math.random(80) + 20
 end
 
 function PlayState:update(dt)
-    if self.game:wasKeyPressed('p') then
-        self:togglePause()
-        return
-    end
-
-    if self.paused then
-        return
-    end
-
+    -- update timer for pipe spawning
     self.timer = self.timer + dt
 
-    if self.timer > self.spawnInterval then
-        -- Randomize vertical gap height and clamp pipe Y within screen bounds.
-        local gapHeight = math.random(GAP_HEIGHT_MIN, GAP_HEIGHT_MAX)
-        local minY = -Pipe.HEIGHT + PIPE_MIN_TOP_MARGIN
-        local maxY = self.game.virtualHeight - self.game.groundHeight - gapHeight - Pipe.HEIGHT - PIPE_MIN_BOTTOM_MARGIN
-        local y = math.max(minY, math.min(self.lastY + math.random(-PIPE_Y_VARIANCE, PIPE_Y_VARIANCE), maxY))
+    -- spawn a new pipe pair every second and a half
+    if self.timer > 2 then
+        -- modify the last Y coordinate we placed so pipe gaps aren't too far apart
+        -- no higher than 10 pixels below the top edge of the screen,
+        -- and no lower than a gap length (90 pixels) from the bottom
+        local y = math.max(-PIPE_HEIGHT + 10,
+            math.min(self.lastY + math.random(-20, 20), VIRTUAL_HEIGHT - 90 - PIPE_HEIGHT))
         self.lastY = y
 
-        table.insert(self.pipePairs, PipePair(self.game, y, gapHeight))
+        -- add a new pipe pair at the end of the screen at our new Y
+        table.insert(self.pipePairs, PipePair(y))
+
+        -- reset timer
         self.timer = 0
-        self.spawnInterval = nextSpawnInterval()
     end
 
-    for _, pair in pairs(self.pipePairs) do
+    -- for every pair of pipes..
+    for k, pair in pairs(self.pipePairs) do
+        -- score a point if the pipe has gone past the bird to the left all the way
+        -- be sure to ignore it if it's already been scored
         if not pair.scored then
-            if pair.x + Pipe.WIDTH < self.bird.x then
+            if pair.x + PIPE_WIDTH < self.bird.x then
                 self.score = self.score + 1
                 pair.scored = true
-                self.game.sounds.score:play()
+                gSounds['score']:play()
             end
         end
 
+        -- update position of pair
         pair:update(dt)
     end
 
-    for i = #self.pipePairs, 1, -1 do
-        if self.pipePairs[i].remove then
-            table.remove(self.pipePairs, i)
+    -- we need this second loop, rather than deleting in the previous loop, because
+    -- modifying the table in-place without explicit keys will result in skipping the
+    -- next pipe, since all implicit keys (numerical indices) are automatically shifted
+    -- down after a table removal
+    for k, pair in pairs(self.pipePairs) do
+        if pair.remove then
+            table.remove(self.pipePairs, k)
         end
     end
 
-    for _, pair in pairs(self.pipePairs) do
-        for _, pipe in pairs(pair.pipes) do
+    -- simple collision between bird and all pipes in pairs
+    for k, pair in pairs(self.pipePairs) do
+        for l, pipe in pairs(pair.pipes) do
             if self.bird:collides(pipe) then
-                self:gameOver()
-                return
+                gSounds['explosion']:play()
+                gSounds['hurt']:play()
+
+                gStateMachine:change('score', {
+                    score = self.score
+                })
             end
         end
     end
 
+    -- update bird based on gravity and input
     self.bird:update(dt)
 
-    if self.bird.y + self.bird.height >= self.game.virtualHeight - self.game.groundHeight then
-        self:gameOver()
-        return
+    -- reset if we get to the ground
+    if self.bird.y > VIRTUAL_HEIGHT - 15 then
+        gSounds['explosion']:play()
+        gSounds['hurt']:play()
+
+        gStateMachine:change('score', {
+            score = self.score
+        })
     end
 end
 
 function PlayState:render()
-    for _, pair in pairs(self.pipePairs) do
+    for k, pair in pairs(self.pipePairs) do
         pair:render()
     end
 
-    love.graphics.setFont(self.game.fonts.flappy)
+    love.graphics.setFont(flappyFont)
     love.graphics.print('Score: ' .. tostring(self.score), 8, 8)
 
     self.bird:render()
-
-    -- Render pause overlay and icon when paused.
-    if self.paused then
-        love.graphics.setColor(0, 0, 0, 0.4)
-        love.graphics.rectangle('fill', 0, 0, self.game.virtualWidth, self.game.virtualHeight - self.game.groundHeight)
-
-        love.graphics.setColor(1, 1, 1, 1)
-        local centerX = self.game.virtualWidth / 2
-        love.graphics.rectangle('fill', centerX - 10, 92, 6, 20)
-        love.graphics.rectangle('fill', centerX + 4, 92, 6, 20)
-
-        love.graphics.setFont(self.game.fonts.flappy)
-        love.graphics.printf('PAUSED', 0, 122, self.game.virtualWidth, 'center')
-
-        love.graphics.setFont(self.game.fonts.medium)
-        love.graphics.printf('Press P to Resume', 0, 158, self.game.virtualWidth, 'center')
-    end
 end
 
+--[[
+    Called when this state is transitioned to from another state.
+]]
 function PlayState:enter()
-    self.game.scrolling = true
+    -- if we're coming from death, restart scrolling
+    scrolling = true
 end
 
+--[[
+    Called when this state changes to another state.
+]]
 function PlayState:exit()
-    self.game.scrolling = false
+    -- stop scrolling for the death/score screen
+    scrolling = false
 end
-
-return PlayState

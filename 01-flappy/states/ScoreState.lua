@@ -1,59 +1,37 @@
-local Class = require('class')
-local BaseState = require('states.BaseState')
+--[[
+    ScoreState Class
+    Author: Colton Ogden
+    cogden@cs50.harvard.edu
 
-local ScoreState = Class({ __includes = BaseState })
+    A simple state used to display the player's score before they
+    transition back into the play state. Transitioned to from the
+    PlayState when they collide with a Pipe.
+]]
 
--- Award bronze, silver, or gold medal based on final score.
-local MEDAL_TIERS = {
-    { minScore = 10, textureKey = 'medalGold', label = 'Gold Medal' },
-    { minScore = 5, textureKey = 'medalSilver', label = 'Silver Medal' },
-    { minScore = 1, textureKey = 'medalBronze', label = 'Bronze Medal' },
-}
+ScoreState = Class{__includes = BaseState}
 
-local MEDAL_SCALE = 2
-
-function ScoreState:init(game)
-    self.game = game
-end
-
+--[[
+    When we enter the score state, we expect to receive the score
+    from the play state so we know what to render to the State.
+]]
 function ScoreState:enter(params)
     self.score = params.score
-    self.medal = nil
-
-    for _, tier in ipairs(MEDAL_TIERS) do
-        if self.score >= tier.minScore then
-            self.medal = {
-                image = self.game.textures[tier.textureKey],
-                label = tier.label,
-            }
-            break
-        end
-    end
 end
 
 function ScoreState:update(dt)
-    if self.game:wasKeyPressed('enter') or self.game:wasKeyPressed('return') then
-        self.game.stateMachine:change('countdown')
+    -- go back to play if enter is pressed
+    if love.keyboard.wasPressed('enter') or love.keyboard.wasPressed('return') then
+        gStateMachine:change('countdown')
     end
 end
 
 function ScoreState:render()
-    love.graphics.setFont(self.game.fonts.flappy)
-    love.graphics.printf('Oof! You lost!', 0, 48, self.game.virtualWidth, 'center')
+    -- simply render the score to the middle of the screen
+    love.graphics.setFont(flappyFont)
+    love.graphics.printf('Oof! You lost!', 0, 64, VIRTUAL_WIDTH, 'center')
 
-    love.graphics.setFont(self.game.fonts.medium)
-    love.graphics.printf('Score: ' .. tostring(self.score), 0, 84, self.game.virtualWidth, 'center')
+    love.graphics.setFont(mediumFont)
+    love.graphics.printf('Score: ' .. tostring(self.score), 0, 100, VIRTUAL_WIDTH, 'center')
 
-    -- Draw awarded medal image and label above the replay prompt.
-    if self.medal then
-        local width = self.medal.image:getWidth() * MEDAL_SCALE
-        love.graphics.draw(self.medal.image, self.game.virtualWidth / 2 - width / 2, 106, 0, MEDAL_SCALE, MEDAL_SCALE)
-        love.graphics.setFont(self.game.fonts.small)
-        love.graphics.printf(self.medal.label, 0, 160, self.game.virtualWidth, 'center')
-    end
-
-    love.graphics.setFont(self.game.fonts.medium)
-    love.graphics.printf('Press Enter to Play Again!', 0, self.medal and 192 or 140, self.game.virtualWidth, 'center')
+    love.graphics.printf('Press Enter to Play Again!', 0, 160, VIRTUAL_WIDTH, 'center')
 end
-
-return ScoreState

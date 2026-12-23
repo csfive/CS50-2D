@@ -1,11 +1,25 @@
-EnterHighScoreState = Class({ __includes = BaseState })
+--[[
+    CS50 2D
+    Breakout Remake
 
+    -- EnterHighScoreState Class --
+
+    Author: Colton Ogden
+    cogden@cs50.harvard.edu
+
+    Screen that allows us to input a new high score in the form of three characters, arcade-style.
+]]
+
+EnterHighScoreState = Class{__includes = BaseState}
+
+-- individual chars of our string
 local chars = {
     [1] = 65,
     [2] = 65,
-    [3] = 65,
+    [3] = 65
 }
 
+-- char we're currently changing
 local highlightedChar = 1
 
 function EnterHighScoreState:enter(params)
@@ -16,16 +30,21 @@ end
 
 function EnterHighScoreState:update(dt)
     if love.keyboard.wasPressed('enter') or love.keyboard.wasPressed('return') then
+        -- update scores table
         local name = string.char(chars[1]) .. string.char(chars[2]) .. string.char(chars[3])
+
+        -- go backwards through high scores table till this score, shifting scores
         for i = 10, self.scoreIndex, -1 do
             self.highScores[i + 1] = {
                 name = self.highScores[i].name,
-                score = self.highScores[i].score,
+                score = self.highScores[i].score
             }
         end
 
         self.highScores[self.scoreIndex].name = name
         self.highScores[self.scoreIndex].score = self.score
+
+        -- write scores to file
         local scoresStr = ''
 
         for i = 1, 10 do
@@ -36,9 +55,11 @@ function EnterHighScoreState:update(dt)
         love.filesystem.write('breakout.lst', scoresStr)
 
         gStateMachine:change('high-scores', {
-            highScores = self.highScores,
+            highScores = self.highScores
         })
     end
+
+    -- scroll through character slots
     if love.keyboard.wasPressed('left') and highlightedChar > 1 then
         highlightedChar = highlightedChar - 1
         gSounds['select']:play()
@@ -46,6 +67,8 @@ function EnterHighScoreState:update(dt)
         highlightedChar = highlightedChar + 1
         gSounds['select']:play()
     end
+
+    -- scroll through characters
     if love.keyboard.wasPressed('up') then
         chars[highlightedChar] = chars[highlightedChar] + 1
         if chars[highlightedChar] > 90 then
@@ -61,27 +84,33 @@ end
 
 function EnterHighScoreState:render()
     love.graphics.setFont(gFonts['medium'])
-    love.graphics.printf('Your score: ' .. tostring(self.score), 0, 30, VIRTUAL_WIDTH, 'center')
+    love.graphics.printf('Your score: ' .. tostring(self.score), 0, 30,
+        VIRTUAL_WIDTH, 'center')
 
     love.graphics.setFont(gFonts['large'])
+
+    --
+    -- render all three characters of the name
+    --
     if highlightedChar == 1 then
-        love.graphics.setColor(103 / 255, 1, 1, 1)
+        love.graphics.setColor(103/255, 1, 1, 1)
     end
     love.graphics.print(string.char(chars[1]), VIRTUAL_WIDTH / 2 - 28, VIRTUAL_HEIGHT / 2)
     love.graphics.setColor(1, 1, 1, 1)
 
     if highlightedChar == 2 then
-        love.graphics.setColor(103 / 255, 1, 1, 1)
+        love.graphics.setColor(103/255, 1, 1, 1)
     end
     love.graphics.print(string.char(chars[2]), VIRTUAL_WIDTH / 2 - 6, VIRTUAL_HEIGHT / 2)
     love.graphics.setColor(1, 1, 1, 1)
 
     if highlightedChar == 3 then
-        love.graphics.setColor(103 / 255, 1, 1, 1)
+        love.graphics.setColor(103/255, 1, 1, 1)
     end
     love.graphics.print(string.char(chars[3]), VIRTUAL_WIDTH / 2 + 20, VIRTUAL_HEIGHT / 2)
     love.graphics.setColor(1, 1, 1, 1)
 
     love.graphics.setFont(gFonts['small'])
-    love.graphics.printf('Press Enter to confirm!', 0, VIRTUAL_HEIGHT - 18, VIRTUAL_WIDTH, 'center')
+    love.graphics.printf('Press Enter to confirm!', 0, VIRTUAL_HEIGHT - 18,
+        VIRTUAL_WIDTH, 'center')
 end
