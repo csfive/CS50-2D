@@ -9,13 +9,14 @@ local BOARD_X = (VW - BOARD_SIZE * TILE_SIZE) / 2
 local BOARD_Y = (VH - BOARD_SIZE * TILE_SIZE) / 2
 local NUM_COLORS = 6
 
-local images, sounds
+local tileSheet
 local tileQuads = {}
 local board = {}
 local selected = nil
 local isAnimating = false
 local score = 0
 local font
+local sounds
 
 local function tileX(col)
     return BOARD_X + (col - 1) * TILE_SIZE
@@ -199,10 +200,7 @@ function love.load()
 
     font = love.graphics.newFont('fonts/font.ttf', 16)
 
-    images = {
-        background = love.graphics.newImage('images/background.png'),
-        tiles = love.graphics.newImage('images/match3.png'),
-    }
+    tileSheet = love.graphics.newImage('images/match3.png')
 
     sounds = {
         select = love.audio.newSource('sounds/select.wav', 'static'),
@@ -211,7 +209,7 @@ function love.load()
     }
 
     for i = 1, NUM_COLORS do
-        tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, images.tiles:getDimensions())
+        tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, tileSheet:getDimensions())
     end
 
     initBoard()
@@ -229,12 +227,11 @@ function love.draw()
     push.start()
 
     love.graphics.clear(0.12, 0.14, 0.18)
-    love.graphics.draw(images.background, 0, 0)
     for row = 1, BOARD_SIZE do
         for col = 1, BOARD_SIZE do
             local tile = board[row][col]
             if tile then
-                love.graphics.draw(images.tiles, tileQuads[tile.color], tile.x, tile.y)
+                love.graphics.draw(tileSheet, tileQuads[tile.color], tile.x, tile.y)
             end
         end
     end
