@@ -25,6 +25,83 @@ local function tileY(row)
     return BOARD_Y + (row - 1) * TILE_SIZE
 end
 
+local function swapLogic(a, b)
+    a.row, b.row = b.row, a.row
+    a.col, b.col = b.col, a.col
+    board[a.row][a.col] = a
+    board[b.row][b.col] = b
+end
+
+local function findMatches()
+    local matched = {}
+
+    for row = 1, BOARD_SIZE do
+        for col = 1, BOARD_SIZE do
+            local tile = board[row][col]
+            if tile then
+                if col <= BOARD_SIZE - 2 then
+                    local right1, right2 = board[row][col + 1], board[row][col + 2]
+                    if right1 and right2 and tile.color == right1.color and tile.color == right2.color then
+                        matched[tile], matched[right1], matched[right2] = true, true, true
+                    end
+                end
+                if row <= BOARD_SIZE - 2 then
+                    local down1, down2 = board[row + 1][col], board[row + 2][col]
+                    if down1 and down2 and tile.color == down1.color and tile.color == down2.color then
+                        matched[tile], matched[down1], matched[down2] = true, true, true
+                    end
+                end
+            end
+        end
+    end
+
+    return matched
+end
+
+local function hasPossibleMove()
+    for row = 1, BOARD_SIZE do
+        for col = 1, BOARD_SIZE do
+            local tile = board[row][col]
+            if col < BOARD_SIZE then
+                local right = board[row][col + 1]
+                swapLogic(tile, right)
+                local ok = next(findMatches()) ~= nil
+                swapLogic(tile, right)
+                if ok then
+                    return true
+                end
+            end
+            if row < BOARD_SIZE then
+                local down = board[row + 1][col]
+                swapLogic(tile, down)
+                local ok = next(findMatches()) ~= nil
+                swapLogic(tile, down)
+                if ok then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function initBoard()
+    repeat
+        for row = 1, BOARD_SIZE do
+            board[row] = {}
+            for col = 1, BOARD_SIZE do
+                board[row][col] = {
+                    row = row,
+                    col = col,
+                    x = tileX(col),
+                    y = tileY(row),
+                    color = math.random(NUM_COLORS),
+                }
+            end
+        end
+    until not next(findMatches()) and hasPossibleMove()
+end
+
 local function fallAndRefill()
     local tweens = {}
 
@@ -60,35 +137,12 @@ local function fallAndRefill()
     return tweens
 end
 
-local function findMatches()
-    local matched = {}
-
-    for row = 1, BOARD_SIZE do
-        for col = 1, BOARD_SIZE do
-            local tile = board[row][col]
-            if tile then
-                if col <= BOARD_SIZE - 2 then
-                    local right1, right2 = board[row][col + 1], board[row][col + 2]
-                    if right1 and right2 and tile.color == right1.color and tile.color == right2.color then
-                        matched[tile], matched[right1], matched[right2] = true, true, true
-                    end
-                end
-                if row <= BOARD_SIZE - 2 then
-                    local down1, down2 = board[row + 1][col], board[row + 2][col]
-                    if down1 and down2 and tile.color == down1.color and tile.color == down2.color then
-                        matched[tile], matched[down1], matched[down2] = true, true, true
-                    end
-                end
-            end
-        end
-    end
-
-    return matched
-end
-
 local function resolveMatches()
     local matched = findMatches()
     if not next(matched) then
+        if not hasPossibleMove() then
+            initBoard()
+        end
         isAnimating = false
         return
     end
@@ -103,17 +157,28 @@ local function resolveMatches()
 end
 
 local function swapTiles(a, b)
-    a.row, b.row = b.row, a.row
-    a.col, b.col = b.col, a.col
+    swapLogic(a, b)
 
-    board[a.row][a.col] = a
-    board[b.row][b.col] = b
-
+    local ax, ay = a.x, a.y
+    local bx, by = b.x, b.y
     isAnimating = true
+
     Timer.tween(0.15, {
-        [a] = { x = b.x, y = b.y },
-        [b] = { x = a.x, y = a.y },
-    }):finish(resolveMatches)
+        [a] = { x = bx, y = by },
+        [b] = { x = ax, y = ay },
+    }):finish(function()
+        if next(findMatches()) then
+            resolveMatches()
+        else
+            swapLogic(a, b)
+            Timer.tween(0.15, {
+                [a] = { x = ax, y = ay },
+                [b] = { x = bx, y = by },
+            }):finish(function()
+                isAnimating = false
+            end)
+        end
+    end)
 end
 
 function love.load()
@@ -135,18 +200,7 @@ function love.load()
         tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, tileSheet:getDimensions())
     end
 
-    for row = 1, BOARD_SIZE do
-        board[row] = {}
-        for col = 1, BOARD_SIZE do
-            board[row][col] = {
-                row = row,
-                col = col,
-                x = tileX(col),
-                y = tileY(row),
-                color = math.random(NUM_COLORS),
-            }
-        end
-    end
+    initBoard()
 end
 
 function love.resize(w, h)
@@ -205,9 +259,7 @@ function love.mousepressed(x, y, button)
 
     if row >= 1 and row <= BOARD_SIZE and col >= 1 and col <= BOARD_SIZE then
         local clicked = board[row][col]
-        if not clicked then
-            selected = nil
-        elseif selected == clicked then
+        if not clicked or selected == clicked then
             selected = nil
         elseif selected and math.abs(row - selected.row) + math.abs(col - selected.col) == 1 then
             swapTiles(selected, clicked)
