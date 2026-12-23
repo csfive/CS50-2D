@@ -17,6 +17,49 @@ local isAnimating = false
 local score = 0
 local font
 
+local function tileX(col)
+    return BOARD_X + (col - 1) * TILE_SIZE
+end
+
+local function tileY(row)
+    return BOARD_Y + (row - 1) * TILE_SIZE
+end
+
+local function fallAndRefill()
+    local tweens = {}
+
+    for col = 1, BOARD_SIZE do
+        local writeRow = BOARD_SIZE
+
+        for row = BOARD_SIZE, 1, -1 do
+            local tile = board[row][col]
+            if tile then
+                if row ~= writeRow then
+                    board[writeRow][col] = tile
+                    board[row][col] = nil
+                    tile.row = writeRow
+                    tweens[tile] = { y = tileY(writeRow) }
+                end
+                writeRow = writeRow - 1
+            end
+        end
+
+        for row = writeRow, 1, -1 do
+            local tile = {
+                row = row,
+                col = col,
+                x = tileX(col),
+                y = tileY(row - writeRow),
+                color = math.random(NUM_COLORS),
+            }
+            board[row][col] = tile
+            tweens[tile] = { y = tileY(row) }
+        end
+    end
+
+    return tweens
+end
+
 local function findMatches()
     local matched = {}
 
@@ -43,6 +86,22 @@ local function findMatches()
     return matched
 end
 
+local function resolveMatches()
+    local matched = findMatches()
+    if not next(matched) then
+        isAnimating = false
+        return
+    end
+
+    for tile, _ in pairs(matched) do
+        board[tile.row][tile.col] = nil
+        score = score + 50
+    end
+
+    local tweens = fallAndRefill()
+    Timer.tween(0.25, tweens):finish(resolveMatches)
+end
+
 local function swapTiles(a, b)
     a.row, b.row = b.row, a.row
     a.col, b.col = b.col, a.col
@@ -54,17 +113,7 @@ local function swapTiles(a, b)
     Timer.tween(0.15, {
         [a] = { x = b.x, y = b.y },
         [b] = { x = a.x, y = a.y },
-    }):finish(function()
-        isAnimating = false
-
-        local matched = findMatches()
-        if next(matched) then
-            for tile, _ in pairs(matched) do
-                board[tile.row][tile.col] = nil
-                score = score + 50
-            end
-        end
-    end)
+    }):finish(resolveMatches)
 end
 
 function love.load()
@@ -92,8 +141,8 @@ function love.load()
             board[row][col] = {
                 row = row,
                 col = col,
-                x = BOARD_X + (col - 1) * TILE_SIZE,
-                y = BOARD_Y + (row - 1) * TILE_SIZE,
+                x = tileX(col),
+                y = tileY(row),
                 color = math.random(NUM_COLORS),
             }
         end
