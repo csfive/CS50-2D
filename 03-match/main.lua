@@ -1,273 +1,126 @@
-local push = require('lib.push')
-local Timer = require('lib.knife.timer')
+--[[
+    CS50 2D
+    Match-3 Remake
 
-local W, H = 1280, 720
-local VW, VH = 512, 288
-local BOARD_SIZE = 8
-local TILE_SIZE = 32
-local BOARD_X = (VW - BOARD_SIZE * TILE_SIZE) / 2
-local BOARD_Y = (VH - BOARD_SIZE * TILE_SIZE) / 2
-local NUM_COLORS = 6
+    Author: Colton Ogden
+    cogden@cs50.harvard.edu
 
-local tileSheet
-local tileQuads = {}
-local board = {}
-local selected = nil
-local isAnimating = false
-local score = 0
-local font
+    Match-3 has taken several forms over the years, with its roots in games
+    like Tetris in the 80s. Bejeweled, in 2001, is probably the most recognized
+    version of this game, as well as Candy Crush from 2012, though all these
+    games owe Shariki, a DOS game from 1994, for their inspiration.
 
-local function tileX(col)
-    return BOARD_X + (col - 1) * TILE_SIZE
-end
+    The goal of the game is to match any three tiles of the same variety by
+    swapping any two adjacent tiles; when three or more tiles match in a line,
+    those tiles add to the player's score and are removed from play, with new
+    tiles coming from the ceiling to replace them.
 
-local function tileY(row)
-    return BOARD_Y + (row - 1) * TILE_SIZE
-end
+    As per previous projects, we'll be adopting a retro, NES-quality aesthetic.
 
-local function swapLogic(a, b)
-    a.row, b.row = b.row, a.row
-    a.col, b.col = b.col, a.col
-    board[a.row][a.col] = a
-    board[b.row][b.col] = b
-end
+    Credit for graphics (amazing work!):
+    https://opengameart.org/users/buch
 
-local function findMatches()
-    local matched = {}
+    Credit for music (awesome track):
+    http://freemusicarchive.org/music/RoccoW/
 
-    for row = 1, BOARD_SIZE do
-        for col = 1, BOARD_SIZE do
-            local tile = board[row][col]
-            if tile then
-                if col <= BOARD_SIZE - 2 then
-                    local right1, right2 = board[row][col + 1], board[row][col + 2]
-                    if right1 and right2 and tile.color == right1.color and tile.color == right2.color then
-                        matched[tile], matched[right1], matched[right2] = true, true, true
-                    end
-                end
-                if row <= BOARD_SIZE - 2 then
-                    local down1, down2 = board[row + 1][col], board[row + 2][col]
-                    if down1 and down2 and tile.color == down1.color and tile.color == down2.color then
-                        matched[tile], matched[down1], matched[down2] = true, true, true
-                    end
-                end
-            end
-        end
-    end
+    Cool texture generator, used for background:
+    http://cpetry.github.io/TextureGenerator-Online/
+]]
 
-    return matched
-end
+-- initialize our nearest-neighbor filter
+love.graphics.setDefaultFilter('nearest', 'nearest')
 
-local function hasPossibleMove()
-    for row = 1, BOARD_SIZE do
-        for col = 1, BOARD_SIZE do
-            local tile = board[row][col]
-            if col < BOARD_SIZE then
-                local right = board[row][col + 1]
-                swapLogic(tile, right)
-                local ok = next(findMatches()) ~= nil
-                swapLogic(tile, right)
-                if ok then
-                    return true
-                end
-            end
-            if row < BOARD_SIZE then
-                local down = board[row + 1][col]
-                swapLogic(tile, down)
-                local ok = next(findMatches()) ~= nil
-                swapLogic(tile, down)
-                if ok then
-                    return true
-                end
-            end
-        end
-    end
-    return false
-end
+-- this time, we're keeping all requires and assets in our Dependencies.lua file
+require 'src.Dependencies'
 
-local function initBoard()
-    repeat
-        for row = 1, BOARD_SIZE do
-            board[row] = {}
-            for col = 1, BOARD_SIZE do
-                board[row][col] = {
-                    row = row,
-                    col = col,
-                    x = tileX(col),
-                    y = tileY(row),
-                    color = math.random(NUM_COLORS),
-                }
-            end
-        end
-    until not next(findMatches()) and hasPossibleMove()
-end
+-- physical screen dimensions
+WINDOW_WIDTH = 1280
+WINDOW_HEIGHT = 720
 
-local function fallAndRefill()
-    local tweens = {}
+-- virtual resolution dimensions
+VIRTUAL_WIDTH = 512
+VIRTUAL_HEIGHT = 288
 
-    for col = 1, BOARD_SIZE do
-        local writeRow = BOARD_SIZE
-
-        for row = BOARD_SIZE, 1, -1 do
-            local tile = board[row][col]
-            if tile then
-                if row ~= writeRow then
-                    board[writeRow][col] = tile
-                    board[row][col] = nil
-                    tile.row = writeRow
-                    tweens[tile] = { y = tileY(writeRow) }
-                end
-                writeRow = writeRow - 1
-            end
-        end
-
-        for row = writeRow, 1, -1 do
-            local tile = {
-                row = row,
-                col = col,
-                x = tileX(col),
-                y = tileY(row - writeRow),
-                color = math.random(NUM_COLORS),
-            }
-            board[row][col] = tile
-            tweens[tile] = { y = tileY(row) }
-        end
-    end
-
-    return tweens
-end
-
-local function resolveMatches()
-    local matched = findMatches()
-    if not next(matched) then
-        if not hasPossibleMove() then
-            initBoard()
-        end
-        isAnimating = false
-        return
-    end
-
-    for tile, _ in pairs(matched) do
-        board[tile.row][tile.col] = nil
-        score = score + 50
-    end
-
-    local tweens = fallAndRefill()
-    Timer.tween(0.25, tweens):finish(resolveMatches)
-end
-
-local function swapTiles(a, b)
-    swapLogic(a, b)
-
-    local ax, ay = a.x, a.y
-    local bx, by = b.x, b.y
-    isAnimating = true
-
-    Timer.tween(0.15, {
-        [a] = { x = bx, y = by },
-        [b] = { x = ax, y = ay },
-    }):finish(function()
-        if next(findMatches()) then
-            resolveMatches()
-        else
-            swapLogic(a, b)
-            Timer.tween(0.15, {
-                [a] = { x = ax, y = ay },
-                [b] = { x = bx, y = by },
-            }):finish(function()
-                isAnimating = false
-            end)
-        end
-    end)
-end
+-- speed at which our background texture will scroll
+BACKGROUND_SCROLL_SPEED = 80
 
 function love.load()
-    love.graphics.setDefaultFilter('nearest', 'nearest')
-    love.window.setTitle('Match 3 Mini')
+    
+    -- window bar title
+    love.window.setTitle('Match 3')
+
+    -- seed the RNG
     math.randomseed(os.time())
 
-    love.window.setMode(W, H, {
-        vsync = true,
+    -- initialize our virtual resolution
+    love.window.setMode(WINDOW_WIDTH, WINDOW_HEIGHT, {
         fullscreen = false,
-        resizable = true,
+        vsync = true,
+        resizable = true
     })
-    push.setupScreen(VW, VH, { upscale = 'normal' })
 
-    font = love.graphics.newFont('fonts/font.ttf', 16)
+    push.setupScreen(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, { upscale = 'normal' })
 
-    tileSheet = love.graphics.newImage('graphics/match3.png')
-    for i = 1, NUM_COLORS do
-        tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, tileSheet:getDimensions())
-    end
+    -- set music to loop and start
+    gSounds['music']:setLooping(true)
+    gSounds['music']:play()
 
-    initBoard()
+    -- initialize state machine with all state-returning functions
+    gStateMachine = StateMachine {
+        ['start'] = function() return StartState() end,
+        ['begin-game'] = function() return BeginGameState() end,
+        ['play'] = function() return PlayState() end,
+        ['game-over'] = function() return GameOverState() end
+    }
+    gStateMachine:change('start')
+
+    -- keep track of scrolling our background on the X axis
+    backgroundX = 0
+
+    -- initialize input table
+    love.keyboard.keysPressed = {}
 end
 
 function love.resize(w, h)
     push.resize(w, h)
 end
 
-function love.draw()
-    push.start()
+function love.keypressed(key)
+    
+    -- add to our table of keys pressed this frame
+    love.keyboard.keysPressed[key] = true
+end
 
-    love.graphics.clear(0.12, 0.14, 0.18)
-    for row = 1, BOARD_SIZE do
-        for col = 1, BOARD_SIZE do
-            local tile = board[row][col]
-            if tile then
-                love.graphics.draw(tileSheet, tileQuads[tile.color], tile.x, tile.y)
-            end
-        end
+function love.keyboard.wasPressed(key)
+    if love.keyboard.keysPressed[key] then
+        return true
+    else
+        return false
     end
-
-    if selected then
-        love.graphics.setLineWidth(2)
-        love.graphics.setColor(1, 0.9, 0.2)
-        love.graphics.rectangle('line', selected.x, selected.y, TILE_SIZE, TILE_SIZE)
-        love.graphics.setLineWidth(1)
-        love.graphics.setColor(1, 1, 1)
-    end
-
-    love.graphics.setFont(font)
-    love.graphics.print('Score: ' .. score, 8, 8)
-
-    push.finish()
 end
 
 function love.update(dt)
-    Timer.update(dt)
+    
+    -- scroll background, used across all states
+    backgroundX = backgroundX - BACKGROUND_SCROLL_SPEED * dt
+    
+    -- if we've scrolled the entire image, reset it to 0
+    if backgroundX <= -1024 + VIRTUAL_WIDTH - 4 + 51 then
+        backgroundX = 0
+    end
+
+    gStateMachine:update(dt)
+
+    love.keyboard.keysPressed = {}
 end
 
-function love.keypressed(key)
-    if key == 'escape' then
-        love.event.quit()
-    end
-end
+function love.draw()
+    push.start()
 
-function love.mousepressed(x, y, button)
-    if button ~= 1 or isAnimating then
-        return
-    end
-
-    local gx, gy = push.toGame(x, y)
-    if not gx or not gy then
-        return
-    end
-
-    local col = math.floor((gx - BOARD_X) / TILE_SIZE) + 1
-    local row = math.floor((gy - BOARD_Y) / TILE_SIZE) + 1
-
-    if row >= 1 and row <= BOARD_SIZE and col >= 1 and col <= BOARD_SIZE then
-        local clicked = board[row][col]
-        if not clicked or selected == clicked then
-            selected = nil
-        elseif selected and math.abs(row - selected.row) + math.abs(col - selected.col) == 1 then
-            swapTiles(selected, clicked)
-            selected = nil
-        else
-            selected = clicked
-        end
-    else
-        selected = nil
-    end
+    -- scrolling background drawn behind every state
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(gTextures['background'], backgroundX, 0)
+    
+    gStateMachine:render()
+    push.finish()
 end
