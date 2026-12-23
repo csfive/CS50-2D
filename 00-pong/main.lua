@@ -5,9 +5,14 @@ local VW, VH = 432, 243
 local PADDLE_W, PADDLE_H = 5, 20
 local PADDLE_SPEED = 200
 local BALL_SIZE = 4
+local AI_DEADZONE = 4
+local WIN_SCORE = 3
 
 local p1, p2, ball
-local sounds
+local fonts, sounds
+local score1, score2 = 0, 0
+local server, winner = 1, 0
+local state = 'serve' -- 'serve' | 'play' | 'done'
 
 local function movePaddle(paddle, dir, dt)
     paddle.y = math.max(0, math.min(VH - paddle.h, paddle.y + dir * PADDLE_SPEED * dt))
@@ -23,11 +28,43 @@ local function collides(a, b)
     return true
 end
 
+local function resetBall()
+    ball.x = (VW - ball.w) / 2
+    ball.y = (VH - ball.h) / 2
+    ball.dx = 0
+    ball.dy = 0
+end
+
+local function serveBall()
+    local speedX = math.random(140, 200)
+    ball.dx = server == 1 and speedX or -speedX
+    ball.dy = math.random(-50, 50)
+end
+
 local function bouncePaddle(resetX)
     ball.x = resetX
     ball.dx = -ball.dx * 1.03
     ball.dy = ball.dy < 0 and -math.random(20, 120) or math.random(20, 120)
     sounds.paddle_hit:play()
+end
+
+local function scorePoint(scorer)
+    sounds.score:play()
+    if scorer == 1 then
+        score1 = score1 + 1
+        server = 2
+    else
+        score2 = score2 + 1
+        server = 1
+    end
+
+    if score1 == WIN_SCORE or score2 == WIN_SCORE then
+        winner = scorer
+        state = 'done'
+    else
+        resetBall()
+        state = 'serve'
+    end
 end
 
 function love.load()
@@ -42,6 +79,11 @@ function love.load()
     })
     push.setupScreen(VW, VH, { upscale = 'normal' })
 
+    fonts = {
+        small = love.graphics.newFont('fonts/font.ttf', 8),
+        score = love.graphics.newFont('fonts/font.ttf', 32),
+    }
+
     sounds = {
         paddle_hit = love.audio.newSource('sounds/paddle_hit.wav', 'static'),
         wall_hit = love.audio.newSource('sounds/wall_hit.wav', 'static'),
@@ -50,14 +92,8 @@ function love.load()
 
     p1 = { x = 10, y = (VH - PADDLE_H) / 2, w = PADDLE_W, h = PADDLE_H }
     p2 = { x = VW - 10 - PADDLE_W, y = (VH - PADDLE_H) / 2, w = PADDLE_W, h = PADDLE_H }
-    ball = {
-        x = (VW - BALL_SIZE) / 2,
-        y = (VH - BALL_SIZE) / 2,
-        w = BALL_SIZE,
-        h = BALL_SIZE,
-        dx = 160,
-        dy = math.random(-60, 60),
-    }
+    ball = { x = 0, y = 0, w = BALL_SIZE, h = BALL_SIZE, dx = 0, dy = 0 }
+    resetBall()
 end
 
 function love.resize(w, h)
@@ -71,10 +107,18 @@ function love.update(dt)
         movePaddle(p1, 1, dt)
     end
 
-    if love.keyboard.isDown('up') then
-        movePaddle(p2, -1, dt)
-    elseif love.keyboard.isDown('down') then
-        movePaddle(p2, 1, dt)
+    if state == 'play' and ball.dx > 0 then
+        local ballCenterY = ball.y + ball.h / 2
+        local paddleCenterY = p2.y + p2.h / 2
+        if ballCenterY < paddleCenterY - AI_DEADZONE then
+            movePaddle(p2, -1, dt)
+        elseif ballCenterY > paddleCenterY + AI_DEADZONE then
+            movePaddle(p2, 1, dt)
+        end
+    end
+
+    if state ~= 'play' then
+        return
     end
 
     ball.x = ball.x + ball.dx * dt
@@ -95,6 +139,12 @@ function love.update(dt)
     elseif collides(ball, p2) then
         bouncePaddle(p2.x - ball.w)
     end
+
+    if ball.x + ball.w < 0 then
+        scorePoint(2)
+    elseif ball.x > VW then
+        scorePoint(1)
+    end
 end
 
 function love.draw()
@@ -103,6 +153,17 @@ function love.draw()
     love.graphics.clear(0.12, 0.14, 0.18)
 
     love.graphics.setColor(0.95, 0.96, 0.98)
+    love.graphics.setFont(fonts.score)
+    love.graphics.print(tostring(score1), VW / 2 - 50, VH / 3)
+    love.graphics.print(tostring(score2), VW / 2 + 30, VH / 3)
+
+    love.graphics.setFont(fonts.small)
+    if state == 'serve' then
+        love.graphics.printf('Press Enter', 0, 14, VW, 'center')
+    elseif state == 'done' then
+        love.graphics.printf('P' .. winner .. ' Wins! Press Enter', 0, 14, VW, 'center')
+    end
+
     love.graphics.rectangle('fill', p1.x, p1.y, p1.w, p1.h)
     love.graphics.rectangle('fill', p2.x, p2.y, p2.w, p2.h)
 
@@ -116,5 +177,15 @@ end
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
+    elseif key == 'enter' or key == 'return' then
+        if state == 'serve' then
+            serveBall()
+            state = 'play'
+        elseif state == 'done' then
+            score1, score2 = 0, 0
+            server = winner == 1 and 2 or 1
+            resetBall()
+            state = 'serve'
+        end
     end
 end
