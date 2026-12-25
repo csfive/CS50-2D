@@ -14,7 +14,7 @@ local HITBOX_INSET = 2
 local images, sounds, fonts
 local bgScroll, groundScroll = 0, 0
 local bird, pipes, pipeW
-local spawnTimer, spawnInterval, lastGapTop
+local spawnTimer, spawnInterval, lastUpperBottom
 local score
 local state = 'title' -- 'title' | 'play' | 'score'
 
@@ -30,7 +30,7 @@ local function resetGame()
     pipes = {}
     spawnTimer = 0
     spawnInterval = INTERVAL_MIN
-    lastGapTop = 60
+    lastUpperBottom = 60
     score = 0
 end
 
@@ -49,7 +49,7 @@ local function hitPipe(pipe)
     if right <= pipe.x or left >= pipe.x + pipeW then
         return false
     end
-    if top >= pipe.gapTop and bottom <= pipe.gapTop + pipe.gap then
+    if top >= pipe.upperBottom and bottom <= pipe.upperBottom + pipe.gap then
         return false
     end
     return true
@@ -124,11 +124,11 @@ function love.update(dt)
 
         local gap = math.random(GAP_MIN, GAP_MAX)
         local maxY = VH - GROUND_H - 20 - gap
-        lastGapTop = math.max(20, math.min(maxY, lastGapTop + math.random(-20, 20)))
+        lastUpperBottom = math.max(20, math.min(maxY, lastUpperBottom + math.random(-20, 20)))
 
         table.insert(pipes, {
             x = VW,
-            gapTop = lastGapTop,
+            upperBottom = lastUpperBottom,
             gap = gap,
             scored = false,
         })
@@ -162,25 +162,21 @@ function love.draw()
 
     if state == 'play' then
         for _, pipe in ipairs(pipes) do
-            love.graphics.draw(images.pipe, pipe.x, pipe.gapTop, 0, 1, -1)
-            love.graphics.draw(images.pipe, pipe.x, pipe.gapTop + pipe.gap)
+            love.graphics.draw(images.pipe, pipe.x, pipe.upperBottom, 0, 1, -1)
+            love.graphics.draw(images.pipe, pipe.x, pipe.upperBottom + pipe.gap)
         end
         love.graphics.draw(images.bird, bird.x, bird.y)
     end
 
     love.graphics.draw(images.ground, -groundScroll, VH - GROUND_H)
 
-    if state == 'title' then
-        love.graphics.setFont(fonts.large)
-        love.graphics.printf('Flappy Mini', 0, 64, VW, 'center')
-        love.graphics.setFont(fonts.small)
-        love.graphics.printf('Press Enter', 0, 108, VW, 'center')
-    elseif state == 'play' then
+    if state == 'play' then
         love.graphics.setFont(fonts.large)
         love.graphics.print(score, 8, 8)
-    elseif state == 'score' then
+    else
+        local title = state == 'title' and 'Flappy Mini' or 'Score: ' .. score
         love.graphics.setFont(fonts.large)
-        love.graphics.printf('Score: ' .. score, 0, 64, VW, 'center')
+        love.graphics.printf(title, 0, 64, VW, 'center')
         love.graphics.setFont(fonts.small)
         love.graphics.printf('Press Enter', 0, 108, VW, 'center')
     end
