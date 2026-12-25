@@ -5,6 +5,7 @@ local VW, VH = 432, 243
 local PADDLE_W, PADDLE_H = 5, 20
 local PADDLE_SPEED = 200
 local BALL_SIZE = 4
+local MAX_BALL_DX = 400
 local AI_DEADZONE = 4
 local WIN_SCORE = 3
 
@@ -43,7 +44,7 @@ end
 
 local function bouncePaddle(resetX)
     ball.x = resetX
-    ball.dx = -ball.dx * 1.03
+    ball.dx = math.max(-MAX_BALL_DX, math.min(MAX_BALL_DX, -ball.dx * 1.03))
     ball.dy = ball.dy < 0 and -math.random(20, 120) or math.random(20, 120)
     sounds.paddle_hit:play()
 end
@@ -102,13 +103,17 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
+    if state ~= 'play' then
+        return
+    end
+
     if love.keyboard.isDown('w') then
         movePaddle(p1, -1, dt)
     elseif love.keyboard.isDown('s') then
         movePaddle(p1, 1, dt)
     end
 
-    if state == 'play' and ball.dx > 0 then
+    if ball.dx > 0 then
         local ballCenterY = ball.y + ball.h / 2
         local paddleCenterY = p2.y + p2.h / 2
         if ballCenterY < paddleCenterY - AI_DEADZONE then
@@ -116,10 +121,6 @@ function love.update(dt)
         elseif ballCenterY > paddleCenterY + AI_DEADZONE then
             movePaddle(p2, 1, dt)
         end
-    end
-
-    if state ~= 'play' then
-        return
     end
 
     ball.x = ball.x + ball.dx * dt
