@@ -7,6 +7,7 @@ local BG_SPEED, GROUND_SPEED = 30, 60
 local BG_LOOP = 413
 local GRAVITY, JUMP_DY = 980, -300
 local PIPE_SPEED = GROUND_SPEED
+local MIN_PIPE_H = 36
 local GAP_MIN, GAP_MAX = 80, 110
 local INTERVAL_MIN, INTERVAL_MAX = 1.6, 2.8
 local HITBOX_INSET = 2
@@ -82,7 +83,7 @@ function love.load()
     }
 
     fonts = {
-        small = love.graphics.newFont('fonts/flappy.ttf', 16),
+        small = love.graphics.newFont('fonts/flappy.ttf', 14),
         large = love.graphics.newFont('fonts/flappy.ttf', 28),
     }
 
@@ -123,8 +124,8 @@ function love.update(dt)
         spawnInterval = INTERVAL_MIN + math.random() * (INTERVAL_MAX - INTERVAL_MIN)
 
         local gap = math.random(GAP_MIN, GAP_MAX)
-        local maxY = VH - GROUND_H - 20 - gap
-        lastUpperBottom = math.max(20, math.min(maxY, lastUpperBottom + math.random(-20, 20)))
+        local maxY = VH - GROUND_H - MIN_PIPE_H - gap
+        lastUpperBottom = math.max(MIN_PIPE_H, math.min(maxY, lastUpperBottom + math.random(-20, 20)))
 
         table.insert(pipes, {
             x = VW,
