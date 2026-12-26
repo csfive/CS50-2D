@@ -12,7 +12,7 @@ local GAP_MIN, GAP_MAX = 80, 110
 local INTERVAL_MIN, INTERVAL_MAX = 1.6, 2.8
 local HITBOX_INSET = 2
 
-local images, sounds, fonts
+local images, fonts, sounds
 local bgScroll, groundScroll = 0, 0
 local bird, pipes, pipeW
 local spawnTimer, spawnInterval, lastUpperBottom
@@ -75,16 +75,16 @@ function love.load()
         pipe = love.graphics.newImage('images/pipe.png'),
     }
 
+    fonts = {
+        small = love.graphics.newFont('fonts/flappy.ttf', 14),
+        large = love.graphics.newFont('fonts/flappy.ttf', 28),
+    }
+
     sounds = {
         jump = love.audio.newSource('sounds/jump.wav', 'static'),
         score = love.audio.newSource('sounds/score.wav', 'static'),
         hurt = love.audio.newSource('sounds/hurt.wav', 'static'),
         explosion = love.audio.newSource('sounds/explosion.wav', 'static'),
-    }
-
-    fonts = {
-        small = love.graphics.newFont('fonts/flappy.ttf', 14),
-        large = love.graphics.newFont('fonts/flappy.ttf', 28),
     }
 
     pipeW = images.pipe:getWidth()
