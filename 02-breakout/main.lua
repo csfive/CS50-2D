@@ -99,8 +99,8 @@ local function bounceWalls()
     end
 end
 
-local function bouncePaddle()
-    if not collides(ball, paddle) or ball.dy <= 0 then
+local function bouncePaddle(prevY)
+    if not collides(ball, paddle) or ball.dy <= 0 or prevY + ball.h > paddle.y then
         return
     end
 
@@ -113,20 +113,15 @@ local function bouncePaddle()
     sounds.paddle_hit:play()
 end
 
-local function hitBricks()
+local function hitBricks(axis)
     for i = #bricks, 1, -1 do
         local brick = bricks[i]
         if collides(ball, brick) then
-            local overlapLeft = (ball.x + ball.w) - brick.x
-            local overlapRight = (brick.x + brick.w) - ball.x
-            local overlapTop = (ball.y + ball.h) - brick.y
-            local overlapBottom = (brick.y + brick.h) - ball.y
-
-            if math.min(overlapLeft, overlapRight) < math.min(overlapTop, overlapBottom) then
-                ball.x = overlapLeft < overlapRight and brick.x - ball.w or brick.x + brick.w
+            if axis == 'x' then
+                ball.x = ball.dx > 0 and brick.x - ball.w or brick.x + brick.w
                 ball.dx = -ball.dx
             else
-                ball.y = overlapTop < overlapBottom and brick.y - ball.h or brick.y + brick.h
+                ball.y = ball.dy > 0 and brick.y - ball.h or brick.y + brick.h
                 ball.dy = -ball.dy
             end
 
@@ -140,7 +135,6 @@ local function hitBricks()
                 ball.dx = 0
                 ball.dy = 0
                 state = 'victory'
-                sounds.victory:play()
             end
 
             local color = BRICK_COLORS[brick.color]
@@ -148,9 +142,13 @@ local function hitBricks()
             psystem:setColors(color[1], color[2], color[3], 0.85, color[1], color[2], color[3], 0)
             psystem:emit(20)
 
-            local sound = destroyed and sounds.brick_break or sounds.brick_hit
-            sound:stop()
-            sound:play()
+            if state == 'victory' then
+                sounds.victory:play()
+            else
+                local sound = destroyed and sounds.brick_break or sounds.brick_hit
+                sound:stop()
+                sound:play()
+            end
             break
         end
     end
@@ -217,6 +215,7 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
+    dt = math.min(dt, 0.05)
     psystem:update(dt)
 
     if state ~= 'serve' and state ~= 'play' then
@@ -235,11 +234,14 @@ function love.update(dt)
     end
 
     ball.x = ball.x + ball.dx * dt
+    hitBricks('x')
+
+    local prevY = ball.y
     ball.y = ball.y + ball.dy * dt
+    hitBricks('y')
 
     bounceWalls()
-    bouncePaddle()
-    hitBricks()
+    bouncePaddle(prevY)
 
     if ball.y > VH then
         lives = lives - 1
@@ -312,7 +314,8 @@ function love.keypressed(key)
             state = 'serve'
         end
     elseif key == 'space' and state == 'serve' then
-        local angle = math.rad(math.random(-35, 35))
+        local deg = math.random(10, 35) * (math.random(2) == 1 and -1 or 1)
+        local angle = math.rad(deg)
         ball.dx = math.sin(angle) * BALL_SPEED
         ball.dy = -math.cos(angle) * BALL_SPEED
         state = 'play'
