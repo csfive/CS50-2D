@@ -96,6 +96,7 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
+    dt = math.min(dt, 0.05)
     bgScroll = (bgScroll + BG_SPEED * dt) % BG_LOOP
     groundScroll = (groundScroll + GROUND_SPEED * dt) % VW
 
@@ -120,7 +121,7 @@ function love.update(dt)
 
     spawnTimer = spawnTimer + dt
     if spawnTimer >= spawnInterval then
-        spawnTimer = 0
+        spawnTimer = spawnTimer - spawnInterval
         spawnInterval = INTERVAL_MIN + math.random() * (INTERVAL_MAX - INTERVAL_MIN)
 
         local gap = math.random(GAP_MIN, GAP_MAX)
