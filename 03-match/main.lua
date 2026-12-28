@@ -8,15 +8,12 @@ local TILE_SIZE = 32
 local BOARD_X = (VW - BOARD_SIZE * TILE_SIZE) / 2
 local BOARD_Y = (VH - BOARD_SIZE * TILE_SIZE) / 2
 local NUM_COLORS = 6
+local GAME_TIME = 60
 
-local tileSheet
-local tileQuads = {}
-local board = {}
-local selected = nil
-local isAnimating = false
-local score = 0
-local font
-local sounds
+local images, quads, fonts, sounds
+local board, selected, isAnimating
+local score, timeLeft
+local state = 'title' -- 'title' | 'play' | 'gameover'
 
 local function tileX(col)
     return BOARD_X + (col - 1) * TILE_SIZE
@@ -87,6 +84,7 @@ local function hasPossibleMove()
 end
 
 local function initBoard()
+    board = {}
     repeat
         for row = 1, BOARD_SIZE do
             board[row] = {}
@@ -101,6 +99,15 @@ local function initBoard()
             end
         end
     until not next(findMatches()) and hasPossibleMove()
+end
+
+local function resetGame()
+    Timer.clear()
+    selected = nil
+    isAnimating = false
+    score = 0
+    timeLeft = GAME_TIME
+    initBoard()
 end
 
 local function fallAndRefill()
@@ -138,8 +145,8 @@ local function fallAndRefill()
     return tweens
 end
 
-local function resolveMatches()
-    local matched = findMatches()
+local function resolveMatches(matched)
+    matched = matched or findMatches()
     if not next(matched) then
         if not hasPossibleMove() then
             initBoard()
@@ -148,16 +155,19 @@ local function resolveMatches()
         return
     end
 
-    for tile, _ in pairs(matched) do
+    for tile in pairs(matched) do
         board[tile.row][tile.col] = nil
         score = score + 50
+        timeLeft = timeLeft + 1
     end
 
     sounds.match:stop()
     sounds.match:play()
 
     local tweens = fallAndRefill()
-    Timer.tween(0.25, tweens):finish(resolveMatches)
+    Timer.tween(0.25, tweens):finish(function()
+        resolveMatches()
+    end)
 end
 
 local function swapTiles(a, b)
@@ -171,8 +181,9 @@ local function swapTiles(a, b)
         [a] = { x = bx, y = by },
         [b] = { x = ax, y = ay },
     }):finish(function()
-        if next(findMatches()) then
-            resolveMatches()
+        local matched = findMatches()
+        if next(matched) then
+            resolveMatches(matched)
         else
             swapLogic(a, b)
             sounds.error:play()
@@ -198,9 +209,22 @@ function love.load()
     })
     push.setupScreen(VW, VH, { upscale = 'normal' })
 
-    font = love.graphics.newFont('fonts/font.ttf', 16)
+    images = {
+        sheet = love.graphics.newImage('images/match3.png'),
+    }
 
-    tileSheet = love.graphics.newImage('images/match3.png')
+    quads = {
+        tiles = {},
+    }
+    for i = 1, NUM_COLORS do
+        quads.tiles[i] =
+            love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, images.sheet:getDimensions())
+    end
+
+    fonts = {
+        small = love.graphics.newFont('fonts/font.ttf', 16),
+        large = love.graphics.newFont('fonts/font.ttf', 24),
+    }
 
     sounds = {
         select = love.audio.newSource('sounds/select.wav', 'static'),
@@ -208,11 +232,7 @@ function love.load()
         error = love.audio.newSource('sounds/error.wav', 'static'),
     }
 
-    for i = 1, NUM_COLORS do
-        tileQuads[i] = love.graphics.newQuad(0, (i - 1) * TILE_SIZE, TILE_SIZE, TILE_SIZE, tileSheet:getDimensions())
-    end
-
-    initBoard()
+    resetGame()
 end
 
 function love.resize(w, h)
@@ -220,32 +240,60 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
+    if state ~= 'play' then
+        return
+    end
+
     Timer.update(dt)
+
+    timeLeft = math.max(0, timeLeft - dt)
+    if timeLeft == 0 then
+        Timer.clear()
+        selected = nil
+        isAnimating = false
+        state = 'gameover'
+    end
 end
 
 function love.draw()
     push.start()
 
     love.graphics.clear(0.12, 0.14, 0.18)
-    for row = 1, BOARD_SIZE do
-        for col = 1, BOARD_SIZE do
-            local tile = board[row][col]
-            if tile then
-                love.graphics.draw(tileSheet, tileQuads[tile.color], tile.x, tile.y)
+
+    if state == 'play' then
+        for row = 1, BOARD_SIZE do
+            for col = 1, BOARD_SIZE do
+                local tile = board[row][col]
+                if tile then
+                    love.graphics.draw(images.sheet, quads.tiles[tile.color], tile.x, tile.y)
+                end
             end
         end
-    end
 
-    if selected then
-        love.graphics.setLineWidth(2)
-        love.graphics.setColor(1, 0.9, 0.2)
-        love.graphics.rectangle('line', selected.x, selected.y, TILE_SIZE, TILE_SIZE)
-        love.graphics.setLineWidth(1)
+        love.graphics.setColor(0.12, 0.14, 0.18)
+        love.graphics.rectangle('fill', BOARD_X, 0, BOARD_SIZE * TILE_SIZE, BOARD_Y)
         love.graphics.setColor(1, 1, 1)
-    end
 
-    love.graphics.setFont(font)
-    love.graphics.print('Score: ' .. score, 8, 8)
+        if selected then
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(1, 0.9, 0.2)
+            love.graphics.rectangle('line', selected.x, selected.y, TILE_SIZE, TILE_SIZE)
+            love.graphics.setLineWidth(1)
+            love.graphics.setColor(1, 1, 1)
+        end
+
+        love.graphics.setFont(fonts.small)
+        love.graphics.print('Score', 8, 16)
+        love.graphics.print(score, 8, 36)
+        love.graphics.print('Time', 8, 72)
+        love.graphics.print(math.ceil(timeLeft), 8, 92)
+    else
+        local heading = state == 'title' and 'Match 3 Mini' or 'Score: ' .. score
+        love.graphics.setFont(fonts.large)
+        love.graphics.printf(heading, 0, 96, VW, 'center')
+        love.graphics.setFont(fonts.small)
+        love.graphics.printf('Press Enter', 0, 144, VW, 'center')
+    end
 
     push.finish()
 end
@@ -253,16 +301,20 @@ end
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
+    elseif key == 'return' and state ~= 'play' then
+        resetGame()
+        state = 'play'
     end
 end
 
 function love.mousepressed(x, y, button)
-    if button ~= 1 or isAnimating then
+    if state ~= 'play' or button ~= 1 or isAnimating then
         return
     end
 
     local gx, gy = push.toGame(x, y)
     if not gx or not gy then
+        selected = nil
         return
     end
 
@@ -278,6 +330,7 @@ function love.mousepressed(x, y, button)
             selected = nil
         else
             selected = clicked
+            sounds.select:stop()
             sounds.select:play()
         end
     else
