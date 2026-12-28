@@ -5,9 +5,11 @@ local VW, VH = 432, 243
 local PADDLE_W, PADDLE_H = 64, 16
 local PADDLE_SPEED = 200
 local BALL_SIZE = 8
+local BALL_SPEED = 180
 local BRICK_W, BRICK_H = 32, 16
 local BRICK_COLS = 11
 local ROW_HP = { 3, 2, 2, 1, 1 }
+local MAX_LIVES = 3
 
 local BRICK_COLORS = {
     { 0.39, 0.61, 1.00 }, -- blue
@@ -19,8 +21,8 @@ local BRICK_COLORS = {
 
 local images, quads, fonts, sounds, psystem
 local paddle, ball, bricks
-local score = 0
-local state = 'title' -- 'title' | 'serve' | 'play'
+local score, lives
+local state = 'title' -- 'title' | 'serve' | 'play' | 'victory' | 'gameover'
 
 local function collides(a, b)
     if a.x >= b.x + b.w or b.x >= a.x + a.w then
@@ -43,7 +45,6 @@ local function createBricks()
     local startY = 24
 
     for row = 1, #ROW_HP do
-        local hp = ROW_HP[row]
         for col = 1, BRICK_COLS do
             table.insert(list, {
                 x = startX + (col - 1) * BRICK_W,
@@ -51,12 +52,34 @@ local function createBricks()
                 w = BRICK_W,
                 h = BRICK_H,
                 color = row,
-                hp = hp,
+                hp = ROW_HP[row],
             })
         end
     end
 
     return list
+end
+
+local function resetGame()
+    paddle = {
+        x = (VW - PADDLE_W) / 2,
+        y = VH - 32,
+        w = PADDLE_W,
+        h = PADDLE_H,
+    }
+    ball = {
+        x = 0,
+        y = 0,
+        w = BALL_SIZE,
+        h = BALL_SIZE,
+        dx = 0,
+        dy = 0,
+    }
+    placeBallOnPaddle()
+    bricks = createBricks()
+    psystem:reset()
+    score = 0
+    lives = MAX_LIVES
 end
 
 local function bounceWalls()
@@ -84,8 +107,10 @@ local function bouncePaddle()
 
     ball.y = paddle.y - ball.h
     local offset = (ball.x + ball.w / 2) - (paddle.x + paddle.w / 2)
-    ball.dx = offset * 6
-    ball.dy = -ball.dy
+    local hitRatio = math.max(-1, math.min(1, offset / (paddle.w / 2)))
+    local angle = hitRatio * math.rad(60)
+    ball.dx = math.sin(angle) * BALL_SPEED
+    ball.dy = -math.cos(angle) * BALL_SPEED
     sounds.paddle_hit:play()
 end
 
@@ -112,14 +137,23 @@ local function hitBricks()
             if destroyed then
                 table.remove(bricks, i)
             end
+            if #bricks == 0 then
+                ball.dx = 0
+                ball.dy = 0
+                state = 'victory'
+            end
 
             local color = BRICK_COLORS[brick.color]
             psystem:setPosition(brick.x + brick.w / 2, brick.y + brick.h / 2)
             psystem:setColors(color[1], color[2], color[3], 0.85, color[1], color[2], color[3], 0)
             psystem:emit(20)
+
             local sound = destroyed and sounds.brick_break or sounds.brick_hit
             sound:stop()
             sound:play()
+            if state == 'victory' then
+                sounds.victory:play()
+            end
             break
         end
     end
@@ -140,11 +174,14 @@ function love.load()
     images = {
         sheet = love.graphics.newImage('images/breakout.png'),
         particle = love.graphics.newImage('images/particle.png'),
+        hearts = love.graphics.newImage('images/hearts.png'),
     }
 
     quads = {
         paddle = love.graphics.newQuad(32, 64, PADDLE_W, PADDLE_H, images.sheet:getDimensions()),
         ball = love.graphics.newQuad(96, 48, BALL_SIZE, BALL_SIZE, images.sheet:getDimensions()),
+        heartFull = love.graphics.newQuad(0, 0, 10, 9, images.hearts:getDimensions()),
+        heartEmpty = love.graphics.newQuad(10, 0, 10, 9, images.hearts:getDimensions()),
         bricks = {},
     }
     for i = 0, 19 do
@@ -165,6 +202,7 @@ function love.load()
         brick_hit = love.audio.newSource('sounds/brick_hit.wav', 'static'),
         brick_break = love.audio.newSource('sounds/brick_break.wav', 'static'),
         hurt = love.audio.newSource('sounds/hurt.wav', 'static'),
+        victory = love.audio.newSource('sounds/victory.wav', 'static'),
     }
 
     psystem = love.graphics.newParticleSystem(images.particle, 64)
@@ -174,22 +212,7 @@ function love.load()
     psystem:setSpeed(20, 60)
     psystem:setSpread(math.pi * 2)
 
-    paddle = {
-        x = (VW - PADDLE_W) / 2,
-        y = VH - 32,
-        w = PADDLE_W,
-        h = PADDLE_H,
-    }
-    ball = {
-        x = 0,
-        y = 0,
-        w = BALL_SIZE,
-        h = BALL_SIZE,
-        dx = 0,
-        dy = 0,
-    }
-    placeBallOnPaddle()
-    bricks = createBricks()
+    resetGame()
 end
 
 function love.resize(w, h)
@@ -197,11 +220,11 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
-    if state == 'title' then
+    psystem:update(dt)
+
+    if state ~= 'serve' and state ~= 'play' then
         return
     end
-
-    psystem:update(dt)
 
     if love.keyboard.isDown('left', 'a') then
         paddle.x = math.max(0, paddle.x - PADDLE_SPEED * dt)
@@ -222,10 +245,15 @@ function love.update(dt)
     hitBricks()
 
     if ball.y > VH then
+        lives = lives - 1
         ball.dx = 0
         ball.dy = 0
-        placeBallOnPaddle()
-        state = 'serve'
+        if lives == 0 then
+            state = 'gameover'
+        else
+            placeBallOnPaddle()
+            state = 'serve'
+        end
         sounds.hurt:play()
     end
 end
@@ -251,8 +279,20 @@ function love.draw()
 
         love.graphics.setFont(fonts.small)
         love.graphics.print('Score: ' .. score, 8, 6)
+        for i = 1, MAX_LIVES do
+            local quad = i <= lives and quads.heartFull or quads.heartEmpty
+            local x = VW - 8 - (MAX_LIVES - i + 1) * 11
+            love.graphics.draw(images.hearts, quad, x, 6)
+        end
+
         if state == 'serve' then
             love.graphics.printf('Press Space', 0, 150, VW, 'center')
+        elseif state == 'victory' or state == 'gameover' then
+            local heading = state == 'victory' and 'You Win!' or 'Game Over'
+            love.graphics.setFont(fonts.large)
+            love.graphics.printf(heading, 0, 100, VW, 'center')
+            love.graphics.setFont(fonts.small)
+            love.graphics.printf('Press Enter', 0, 140, VW, 'center')
         end
     end
 
@@ -262,11 +302,21 @@ end
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
-    elseif key == 'return' and state == 'title' then
-        state = 'serve'
+    elseif key == 'return' then
+        if state == 'title' then
+            state = 'serve'
+        elseif state == 'victory' then
+            bricks = createBricks()
+            placeBallOnPaddle()
+            state = 'serve'
+        elseif state == 'gameover' then
+            resetGame()
+            state = 'serve'
+        end
     elseif key == 'space' and state == 'serve' then
-        ball.dx = math.random(-120, 120)
-        ball.dy = -160
+        local angle = math.rad(math.random(-35, 35))
+        ball.dx = math.sin(angle) * BALL_SPEED
+        ball.dy = -math.cos(angle) * BALL_SPEED
         state = 'play'
     end
 end
