@@ -5,7 +5,6 @@ local VW, VH = 432, 243
 local PADDLE_W, PADDLE_H = 64, 16
 local PADDLE_SPEED = 200
 local BALL_SIZE = 8
-local BALL_SPEED = 180
 local BRICK_W, BRICK_H = 32, 16
 local BRICK_COLS = 11
 local ROW_HP = { 3, 2, 2, 1, 1 }
@@ -99,17 +98,21 @@ local function bounceWalls()
     end
 end
 
-local function bouncePaddle(prevY)
+local function bouncePaddle(prevY, paddleDir)
     if not collides(ball, paddle) or ball.dy <= 0 or prevY + ball.h > paddle.y then
         return
     end
 
     ball.y = paddle.y - ball.h
+    ball.dy = -ball.dy
+
     local offset = (ball.x + ball.w / 2) - (paddle.x + paddle.w / 2)
-    local hitRatio = math.max(-1, math.min(1, offset / (paddle.w / 2)))
-    local angle = hitRatio * math.rad(60)
-    ball.dx = math.sin(angle) * BALL_SPEED
-    ball.dy = -math.cos(angle) * BALL_SPEED
+    if offset < 0 and paddleDir < 0 then
+        ball.dx = -50 + offset * 5
+    elseif offset > 0 and paddleDir > 0 then
+        ball.dx = 50 + offset * 5
+    end
+
     sounds.paddle_hit:play()
 end
 
@@ -222,10 +225,13 @@ function love.update(dt)
         return
     end
 
+    local paddleDir = 0
     if love.keyboard.isDown('left', 'a') then
         paddle.x = math.max(0, paddle.x - PADDLE_SPEED * dt)
+        paddleDir = -1
     elseif love.keyboard.isDown('right', 'd') then
         paddle.x = math.min(VW - paddle.w, paddle.x + PADDLE_SPEED * dt)
+        paddleDir = 1
     end
 
     if state == 'serve' then
@@ -241,7 +247,7 @@ function love.update(dt)
     hitBricks('y')
 
     bounceWalls()
-    bouncePaddle(prevY)
+    bouncePaddle(prevY, paddleDir)
 
     if ball.y > VH then
         lives = lives - 1
@@ -314,10 +320,8 @@ function love.keypressed(key)
             state = 'serve'
         end
     elseif key == 'space' and state == 'serve' then
-        local deg = math.random(10, 35) * (math.random(2) == 1 and -1 or 1)
-        local angle = math.rad(deg)
-        ball.dx = math.sin(angle) * BALL_SPEED
-        ball.dy = -math.cos(angle) * BALL_SPEED
+        ball.dx = math.random(40, 120) * (math.random(2) == 1 and -1 or 1)
+        ball.dy = -160
         state = 'play'
     end
 end
