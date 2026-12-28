@@ -5,7 +5,7 @@ local VW, VH = 432, 243
 local PADDLE_W, PADDLE_H = 5, 20
 local PADDLE_SPEED = 200
 local BALL_SIZE = 4
-local MAX_BALL_DX = 400
+local MAX_BALL_DX = 260
 local AI_DEADZONE = 4
 local WIN_SCORE = 3
 
@@ -103,6 +103,8 @@ function love.resize(w, h)
 end
 
 function love.update(dt)
+    dt = math.min(dt, 0.05)
+
     if state ~= 'play' then
         return
     end
@@ -132,9 +134,9 @@ function love.update(dt)
         bounceWall(VH - ball.h)
     end
 
-    if collides(ball, p1) then
+    if collides(ball, p1) and ball.dx < 0 then
         bouncePaddle(p1.x + p1.w)
-    elseif collides(ball, p2) then
+    elseif collides(ball, p2) and ball.dx > 0 then
         bouncePaddle(p2.x - ball.w)
     end
 
@@ -184,6 +186,8 @@ function love.keypressed(key)
         elseif state == 'done' then
             score1, score2 = 0, 0
             server = winner == 1 and 2 or 1
+            p1.y = (VH - PADDLE_H) / 2
+            p2.y = (VH - PADDLE_H) / 2
             resetBall()
             state = 'serve'
         end
