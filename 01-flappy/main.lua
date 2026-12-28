@@ -88,7 +88,6 @@ function love.load()
     }
 
     pipeW = images.pipe:getWidth()
-    resetGame()
 end
 
 function love.resize(w, h)

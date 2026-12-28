@@ -36,18 +36,16 @@ local function findMatches()
     for row = 1, BOARD_SIZE do
         for col = 1, BOARD_SIZE do
             local tile = board[row][col]
-            if tile then
-                if col <= BOARD_SIZE - 2 then
-                    local right1, right2 = board[row][col + 1], board[row][col + 2]
-                    if right1 and right2 and tile.color == right1.color and tile.color == right2.color then
-                        matched[tile], matched[right1], matched[right2] = true, true, true
-                    end
+            if col <= BOARD_SIZE - 2 then
+                local right1, right2 = board[row][col + 1], board[row][col + 2]
+                if tile.color == right1.color and tile.color == right2.color then
+                    matched[tile], matched[right1], matched[right2] = true, true, true
                 end
-                if row <= BOARD_SIZE - 2 then
-                    local down1, down2 = board[row + 1][col], board[row + 2][col]
-                    if down1 and down2 and tile.color == down1.color and tile.color == down2.color then
-                        matched[tile], matched[down1], matched[down2] = true, true, true
-                    end
+            end
+            if row <= BOARD_SIZE - 2 then
+                local down1, down2 = board[row + 1][col], board[row + 2][col]
+                if tile.color == down1.color and tile.color == down2.color then
+                    matched[tile], matched[down1], matched[down2] = true, true, true
                 end
             end
         end
@@ -231,8 +229,6 @@ function love.load()
         match = love.audio.newSource('sounds/match.wav', 'static'),
         error = love.audio.newSource('sounds/error.wav', 'static'),
     }
-
-    resetGame()
 end
 
 function love.resize(w, h)
@@ -264,9 +260,7 @@ function love.draw()
         for row = 1, BOARD_SIZE do
             for col = 1, BOARD_SIZE do
                 local tile = board[row][col]
-                if tile then
-                    love.graphics.draw(images.sheet, quads.tiles[tile.color], tile.x, tile.y)
-                end
+                love.graphics.draw(images.sheet, quads.tiles[tile.color], tile.x, tile.y)
             end
         end
 
@@ -323,7 +317,7 @@ function love.mousepressed(x, y, button)
 
     if row >= 1 and row <= BOARD_SIZE and col >= 1 and col <= BOARD_SIZE then
         local clicked = board[row][col]
-        if not clicked or selected == clicked then
+        if selected == clicked then
             selected = nil
         elseif selected and math.abs(row - selected.row) + math.abs(col - selected.col) == 1 then
             swapTiles(selected, clicked)

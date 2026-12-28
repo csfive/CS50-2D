@@ -185,7 +185,6 @@ function love.keypressed(key)
             state = 'play'
         elseif state == 'done' then
             score1, score2 = 0, 0
-            server = winner == 1 and 2 or 1
             p1.y = (VH - PADDLE_H) / 2
             p2.y = (VH - PADDLE_H) / 2
             resetBall()
