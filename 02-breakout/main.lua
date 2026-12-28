@@ -77,7 +77,6 @@ local function resetGame()
     }
     placeBallOnPaddle()
     bricks = createBricks()
-    psystem:reset()
     score = 0
     lives = MAX_LIVES
 end
@@ -141,6 +140,7 @@ local function hitBricks()
                 ball.dx = 0
                 ball.dy = 0
                 state = 'victory'
+                sounds.victory:play()
             end
 
             local color = BRICK_COLORS[brick.color]
@@ -151,9 +151,6 @@ local function hitBricks()
             local sound = destroyed and sounds.brick_break or sounds.brick_hit
             sound:stop()
             sound:play()
-            if state == 'victory' then
-                sounds.victory:play()
-            end
             break
         end
     end
@@ -279,6 +276,7 @@ function love.draw()
 
         love.graphics.setFont(fonts.small)
         love.graphics.print('Score: ' .. score, 8, 6)
+
         for i = 1, MAX_LIVES do
             local quad = i <= lives and quads.heartFull or quads.heartEmpty
             local x = VW - 8 - (MAX_LIVES - i + 1) * 11
